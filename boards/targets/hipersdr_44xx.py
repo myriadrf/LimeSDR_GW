@@ -1075,7 +1075,7 @@ class BaseSoC(SoCCore):
             self.msis[name] = self.tx_host_tcd.irq
             self.comb += self.pcie_msi.irqs[index].eq(self.msis[name])
 
-    def add_debug(self):
+    def add_debug(self, rx_metadata=False):
         # Compact descriptor/control trace. Read statistics through CSRs and
         # validate payload in host memory to avoid routing wide data buses here.
         dma_writer = self.pcie_dma0.writer
@@ -1147,6 +1147,11 @@ class BaseSoC(SoCCore):
                     "tx_fetch_words": self.tx_fetch.words.status,
                     "tx_fetch_mismatches": self.tx_fetch.mismatches.status,
                 })
+        if rx_metadata:
+            rx = self.limetop.rxtx_top.rx_path
+            analyzer_signals = [rx.fsm]
+            debug_signals = dict(rx.debug_metadata)
+
         for name, value in debug_signals.items():
             probe = Signal(len(value), name_override=name)
             setattr(self, name, probe)
@@ -1155,7 +1160,7 @@ class BaseSoC(SoCCore):
 
         self.analyzer = LiteScopeAnalyzer(
             analyzer_signals,
-            depth=512,
+            depth=2048 if rx_metadata else 512,
             clock_domain="sys",
             register=True,
             csr_csv="analyzer.csv"
@@ -1184,6 +1189,8 @@ def main():
     parser.add_argument("--cpu-type", default="vexriscv_smp", help="Select CPU.",
         choices=["vexriscv", "vexriscv_smp", "picorv32", "fazyrv", "firev"]
     )
+    parser.add_argument("--debug-rx-metadata", action="store_true",
+        help="Capture RX slot timestamps, ownership and first metadata mismatch.")
     parser.add_argument("--with-bscan",            action="store_true",     help="Enable CPU debug over JTAG."),
     parser.add_argument("--build",                 action="store_true",     help="Build bitstream.")
     parser.add_argument("--load",                  action="store_true",     help="Load bitstream.")
@@ -1254,9 +1261,11 @@ def main():
             firmware_flash_offset = args.firmware_flash_offset,
         )
 
-        if args.debug:
+        if args.debug or args.debug_rx_metadata:
+            if args.debug_rx_metadata and not args.with_host_tcd_rx:
+                raise ValueError("RX metadata debug requires --with-host-tcd-rx")
             assert args.with_uartbone or not args.with_bscan
-            soc.add_debug()
+            soc.add_debug(rx_metadata=args.debug_rx_metadata)
 
 
         # Always generate SoC hierarchy JSON during prepare pass unless disabled.
