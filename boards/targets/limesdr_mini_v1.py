@@ -133,12 +133,18 @@ class BaseSoC(SoCCore):
         with_spi_flash = False,
         cpu_firmware   = None,
         gold_img       = False,
+        ep03_fifo_size = 4096,  # Stream PC->FPGA FIFO (bytes); > 4096 enables free-space read gating.
+        ep83_fifo_size = 8192,  # Stream FPGA->PC FIFO (bytes).
+        tx_buf_size    = TX_MAX_PCT_SIZE, # TX packet payload RAM (bytes).
+        sram_size      = 0x2000,
+        dense_ram_packing = False,
         **kwargs):
 
         # Platform ---------------------------------------------------------------------------------
         platform             = limesdr_mini_v1.Platform(toolchain=toolchain)
         platform.name        = "limesdr_mini_v1"
         platform.vhd2v_force = False
+        platform.dense_ram_packing = dense_ram_packing
         platform.add_platform_command("set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008") # Enable VHDL-2008 support.
         platform.add_platform_command("set_global_assignment -name INTERNAL_FLASH_UPDATE_MODE \"DUAL IMAGES\"") # Required to access internal flash
 
@@ -157,19 +163,19 @@ class BaseSoC(SoCCore):
             integrated_rom_init      = []
             integrated_main_ram_size = 0x3800
             integrated_main_ram_init = [] if cpu_firmware is None else get_mem_data(cpu_firmware, endianness="little")
-            integrated_sram_size     = 0x2000
+            integrated_sram_size     = sram_size
         elif flash_boot:
             integrated_rom_size      = 0
             integrated_rom_init      = []
             integrated_main_ram_size = 0
             integrated_main_ram_init = []
-            integrated_sram_size     = 0x2000
+            integrated_sram_size     = sram_size
         else:
             integrated_rom_size      = 0x4000
             integrated_rom_init      = [0] if cpu_firmware is None else get_mem_data(cpu_firmware, endianness="little")
             integrated_main_ram_size = 0
             integrated_main_ram_init = []
-            integrated_sram_size     = 0x2000
+            integrated_sram_size     = sram_size
 
         SoCCore.__init__(self, platform, sys_clk_freq,
             ident                    = "LiteX SoC on LimeSDR-Mini-V1",
@@ -268,7 +274,7 @@ class BaseSoC(SoCCore):
             source_width         = STRM0_FPGA_TX_WWIDTH,
             source_clk_domain    = "ft601",
             TX_N_BUFF            = TX_N_BUFF,
-            TX_MAX_PCT_SIZE      = TX_MAX_PCT_SIZE,
+            TX_MAX_PCT_SIZE      = tx_buf_size,
             with_rx_tx_top       = with_rx_tx_top,
             with_lms7002         = with_lms7002,
 
@@ -361,6 +367,9 @@ class BaseSoC(SoCCore):
             EP83_wrusedw_width = C_EP83_WRUSEDW_WIDTH,
             EP83_wwidth        = STRM0_FPGA_TX_WWIDTH,
             EP83_wsize         = 2048,
+            EP03_fifo_depth    = ep03_fifo_size // (FTDI_DQ_WIDTH // 8),
+            EP03_max_burst     = 4096 // (FTDI_DQ_WIDTH // 8), # LimeSuiteNG sets the EP03 stream pipe to 4096 B.
+            EP83_fifo_depth    = ep83_fifo_size // (STRM0_FPGA_TX_WWIDTH // 8),
             s_clk_domain       = "ft601",
             m_clk_domain       = "ft601",
         )
@@ -487,6 +496,13 @@ def main():
     parser.add_argument("--with-spi-flash", action="store_true", help="Enable SPI Flash (MMAPed).")
     parser.add_argument("--golden",         action="store_true", help="Build golden image instead of user")
 
+    # USB streaming buffers (bytes). Defaults keep the current layout.
+    parser.add_argument("--ep03-fifo-size", default=4096, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read overlap the TX drain.")
+    parser.add_argument("--ep83-fifo-size", default=8192, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
+    parser.add_argument("--tx-buf-size",    default=TX_MAX_PCT_SIZE, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
+    parser.add_argument("--dense-ram-packing", action="store_true", help="Put shallow wide buffers (16 x 130 TX sample FIFO) in registers to save 3 M9K (costs LEs).")
+    parser.add_argument("--sram-size",      default=0x2000, type=lambda x: int(x, 0), help="CPU SRAM size in bytes (user image).")
+
     # Litescope Analyzer Probes.
     probeopts = parser.add_mutually_exclusive_group()
     probeopts.add_argument("--with-ft601-ctrl-probe",   action="store_true", help="Enable FT601 Ctrl Probe.")
@@ -516,7 +532,12 @@ def main():
             with_uartbone  = args.with_uartbone,
             with_spi_flash = args.with_spi_flash,
             cpu_firmware   = None if prepare else cpu_firmware,
-            gold_img       = args.golden
+            gold_img       = args.golden,
+            ep03_fifo_size = args.ep03_fifo_size,
+            ep83_fifo_size = args.ep83_fifo_size,
+            tx_buf_size    = args.tx_buf_size,
+            sram_size      = args.sram_size,
+            dense_ram_packing = args.dense_ram_packing,
         )
         # LiteScope Analyzer Probes.
         if args.with_ft601_ctrl_probe:

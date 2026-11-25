@@ -239,6 +239,11 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
         // Reserved: return zero for compatibility with SSDR/XTRX.
         break;
 
+    case 0x7FF0:
+        // USB stream diagnostics (read only). Bit 0: EP03 (PC->FPGA) FIFO overflow since stream start.
+        value = (ft601_fifo_status_read() >> 2) & 0x1;
+        break;
+
     default:
         printf("FRE: %04x\n", addr);
         return false;

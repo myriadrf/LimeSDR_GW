@@ -170,6 +170,36 @@ class Platform(AlteraPlatform):
 
 
 
+        # VexRiscv register file: close to the M9K limit Quartus otherwise leaves it in registers.
+        self.add_platform_command('set_instance_assignment -name RAMSTYLE_ATTRIBUTE M9K -to "*RegFilePlugin_regFile*"')
+
+    def get_verilog(self, *args, **kwargs):
+        """Add Quartus RAM attributes the LiteX memory emitter cannot express (M9K budget).
+
+        Close to the block limit, Quartus synthesis silently leaves some inferred LiteX memories in
+        registers (TX sample FIFO, UART FIFOs, VexRiscv register file), costing ~1-2k LEs. So:
+        - 33..36-bit memories of depth >= 512 (FT601 EP03 stream FIFO): M9K, max_depth 256
+          (256 x 36 blocks; 2048 x 34 otherwise packs as 2048 x 4 slices, 9 M9K instead of 8).
+        - With dense_ram_packing: memories of depth <= 16 and >= 1 kbit (16 x 130 TX sample
+          FIFO, 3 M9K for 2 kbit) go to registers.
+        - Every other LiteX memory of depth >= 16 and >= 1 kbit: ramstyle M9K.
+        """
+        import re
+        v = AlteraPlatform.get_verilog(self, *args, **kwargs)
+        dense = getattr(self, "dense_ram_packing", False)
+        def attr(m):
+            width, depth = int(m.group(1)) + 1, int(m.group(3)) + 1
+            if depth >= 512 and 33 <= width <= 36:
+                return '(* ramstyle = "M9K", max_depth = 256 *) ' + m.group(0)
+            if dense and depth <= 16 and width * depth >= 1024:
+                return '(* ramstyle = "logic" *) ' + m.group(0)
+            if depth >= 16 and width * depth >= 1024:
+                return '(* ramstyle = "M9K" *) ' + m.group(0)
+            return m.group(0)
+        src = re.sub(r"^reg \[(\d+):0\] (\w+)\[0:(\d+)\];$", attr, v.main_source, flags=re.M)
+        v.set_main_source(src)
+        return v
+
     def create_programmer(self, cable="ft2232"):
         return OpenFPGALoader(cable=cable)
 

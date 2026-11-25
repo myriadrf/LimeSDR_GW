@@ -132,3 +132,4 @@ TSTCFG,0x007C,,,reserved,Reserved.,upsert
 TSTCFG,0x007D,,0xAAAA,tx_tst_i,TX test pattern I sample value.,upsert
 TSTCFG,0x007E,,0x5555,tx_tst_q,TX test pattern Q sample value.,upsert
 TSTCFG,0x007F,,,reserved,Reserved.,upsert
+DIAGCFG,0x7FF0,,0x0000,usb_stream_diag,"USB stream diagnostics, read only. Bit 0: EP03 (PC->FPGA) FIFO overflow since stream start (sticky).",upsert

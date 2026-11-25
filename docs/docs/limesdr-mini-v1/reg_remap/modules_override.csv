@@ -5,3 +5,4 @@ PERIPHCFG,0x00C0,0x00DF,GPIO and peripheral override/readback control,upsert
 PLLCFG,0x0020,0x003F,"PLL status/control, divider and counter configuration",upsert
 TSTCFG,0x0060,0x007F,"Built-in test control, status, and counters",upsert
 GNSSCFG,,,,delete
+DIAGCFG,0x7FF0,0x7FFF,Diagnostics (read-only debug status),upsert

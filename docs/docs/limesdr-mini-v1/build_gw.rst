@@ -30,6 +30,23 @@ Available Build Options
 - ``--with-uartbone``: Enable UARTBone in the design.
 - ``--cable <cable>``: Specify the programming cable, if required by the selected flash flow.
 
+USB streaming buffer options (user image). The defaults keep the original buffer layout:
+
+- ``--ep03-fifo-size <bytes>``: PC->FPGA (TX) stream FIFO, default 4096. With 8192 the FPGA starts
+  the next FT601 read as soon as one 4096-byte burst fits, instead of waiting until the FIFO has
+  fully drained into the TX path.
+- ``--tx-buf-size <bytes>``: TX packet payload buffer, default 8192 (two 4096-byte packets).
+  16384 holds four packets, as in the original Quartus gateware.
+- ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 8192.
+- ``--sram-size <bytes>``: CPU SRAM, default 0x2000. 0x1000 is enough for the firmware and frees
+  4 M9K blocks for the buffers above.
+- ``--dense-ram-packing``: put the small TX sample FIFO in logic (saves 3 M9K, costs about
+  1,000 LEs; does not fit together with the larger buffers).
+
+The MAX10 device is nearly full (about 93 % LEs, 55 of 61 M9K with the defaults). A combination
+that fits is ``--ep03-fifo-size 8192 --sram-size 0x1000 --tx-buf-size 16384`` (60 of 61 M9K).
+Register ``0x7FF0`` bit 0 reports an EP03 FIFO overflow since stream start (diagnostic).
+
 .. note::
 
    As of release 3.0:
