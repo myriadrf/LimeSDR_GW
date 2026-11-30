@@ -138,6 +138,7 @@ class BaseSoC(SoCCore):
         tx_buf_size    = TX_MAX_PCT_SIZE, # TX packet payload RAM (bytes).
         sram_size      = 0x2000,
         dense_ram_packing = False,
+        uart_fifo_depth = 16,   # UART TX/RX FIFO depth; 4 keeps them small in logic.
         **kwargs):
 
         # Platform ---------------------------------------------------------------------------------
@@ -200,7 +201,7 @@ class BaseSoC(SoCCore):
         self.add_constant("LMS64C_METHOD",2)
 
         serial_signals = Record(layout=[("tx", 1), ("rx", 1)])
-        self.add_uart(name="uart", uart_name={True: "crossover", False:"serial"}[with_uartbone], baudrate=115200, fifo_depth=16, with_dynamic_baudrate=False, uart_pads=serial_signals)
+        self.add_uart(name="uart", uart_name={True: "crossover", False:"serial"}[with_uartbone], baudrate=115200, fifo_depth=uart_fifo_depth, with_dynamic_baudrate=False, uart_pads=serial_signals)
         if with_uartbone:
             self.add_uartbone_mod(baudrate=115200, with_dynamic_baudrate=False, uart_pads=serial_signals)
 
@@ -500,6 +501,7 @@ def main():
     parser.add_argument("--ep03-fifo-size", default=4096, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read overlap the TX drain.")
     parser.add_argument("--ep83-fifo-size", default=8192, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
     parser.add_argument("--tx-buf-size",    default=TX_MAX_PCT_SIZE, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
+    parser.add_argument("--uart-fifo-depth", default=16, type=int, help="UART TX/RX FIFO depth (firmware console output only). 4 keeps the FIFOs small in logic: frees their 2 M9K at default buffer sizes, saves LEs near the M9K limit.")
     parser.add_argument("--dense-ram-packing", action="store_true", help="Put shallow wide buffers (16 x 130 TX sample FIFO) in registers to save 3 M9K (costs LEs).")
     parser.add_argument("--sram-size",      default=0x2000, type=lambda x: int(x, 0), help="CPU SRAM size in bytes (user image).")
 
@@ -538,6 +540,7 @@ def main():
             tx_buf_size    = args.tx_buf_size,
             sram_size      = args.sram_size,
             dense_ram_packing = args.dense_ram_packing,
+            uart_fifo_depth   = args.uart_fifo_depth,
         )
         # LiteScope Analyzer Probes.
         if args.with_ft601_ctrl_probe:

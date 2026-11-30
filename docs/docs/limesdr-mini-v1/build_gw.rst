@@ -40,6 +40,10 @@ USB streaming buffer options (user image). The defaults keep the original buffer
 - ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 8192.
 - ``--sram-size <bytes>``: CPU SRAM, default 0x2000. 0x1000 is enough for the firmware and frees
   4 M9K blocks for the buffers above.
+- ``--uart-fifo-depth <n>``: firmware UART TX/RX FIFO depth, default 16. The two 16-deep FIFOs use
+  2 M9K at the default buffer sizes; close to the M9K limit Quartus moves them to logic anyway.
+  4 keeps them small in logic (about 140 LEs less than 16 in logic). The UART only carries firmware
+  console output.
 - ``--dense-ram-packing``: put the small TX sample FIFO in logic (saves 3 M9K, costs about
   1,000 LEs; does not fit together with the larger buffers).
 
