@@ -10,6 +10,8 @@
 import os
 import sys
 import argparse
+import subprocess
+from functools import partial
 
 import litepcie.frontend.dma
 from migen import *
@@ -176,10 +178,20 @@ class BaseSoC(SoCCore):
         with_bscan            = False,
         with_ppsdo            = True,
         with_fft              = False,
+        with_host_tcd_rx      = False,
+        with_dma_stall_test   = False,
+        rx_only               = False,
         flash_boot            = False,
         gold_img              = False,
         firmware_flash_offset = 0x220000,
     ):
+        if with_dma_stall_test and not with_host_tcd_rx:
+            raise ValueError("DMA stall test requires --with-host-tcd-rx")
+        self.csr_map = dict(self.csr_map)
+        if with_host_tcd_rx:
+            self.csr_map["rx_host_tcd"] = 4  # Retain both PCIe UARTs.
+        if with_host_tcd_rx and with_fft:
+            raise ValueError("HostTCD RX cannot be combined with FFT")
         # Platform ---------------------------------------------------------------------------------
         platform = {
             "fairwaves_cs"  : fairwaves_xtrx_platform.Platform(variant="xc7a35t"),
@@ -354,12 +366,24 @@ class BaseSoC(SoCCore):
             }
         )
         self.add_pcie(phy=self.pcie_phy, address_width=64, ndmas=1,
-            with_dma_buffering    = True, dma_buffering_depth=8192,
+            with_dma_buffering    = not with_host_tcd_rx, dma_buffering_depth=8192,
             with_dma_loopback     = False,
             with_dma_synchronizer = False,
             with_msi              = True
         )
         platform.add_false_path_constraints(self.crg.cd_sys.clk, self.pcie_phy.cd_pcie.clk)
+
+        if with_host_tcd_rx:
+            from gateware.fpga_host_descriptor_table import FPGAHostDescriptorTable
+            from gateware.LimeDFB.host_tcd_rx.src.host_tcd_rx import HostTCDRX
+            self.rx_host_tcd = host = FPGAHostDescriptorTable(
+                dma_base=self.mem_map["csr"] + self.csr_map["pcie_dma0"] * self.csr.paging,
+                depth=16, dma_table_depth=256, split_size=4096,
+                alignment=32, max_channels=2,
+                with_payload_commands=True, payload_block_samples=1024)
+            self.bus.add_master(name="rx_host_tcd", master=host.bus)
+            self.comb += host.child_retired.eq(
+                self.pcie_dma0.writer.table.source.valid & self.pcie_dma0.writer.table.source.ready)
 
         # I2C Bus0 ---------------------------------------------------------------------------------
         # - Temperature Sensor (TMP108  @ 0x4a) Lime: (TMP1075 @ 0x4b).
@@ -439,21 +463,47 @@ class BaseSoC(SoCCore):
             revision_pads        =  padded_revision_pads,
             # TODO: maybe it's possible to implement check automatically?
             soc_has_timesource   = True,
+            # A shallow asynchronous-read completion FIFO maps to LUT RAM on
+            # Artix-7, avoiding sparse BRAM allocation for 768-bit records.
+            rx_path_factory      = partial(HostTCDRX, completion_depth=64,
+                completion_buffered=False) if with_host_tcd_rx else None,
+            with_tx              = not rx_only,
         )
+        if with_host_tcd_rx:
+            rx = self.limetop.rxtx_top.rx_path
+            self.comb += [host.command.connect(rx.command),
+                host.payload_iq12.eq(rx.active_iq12), rx.child_retired.eq(host.child_retired),
+                rx.flush_allowed.eq(~self.limetop.stream_start_controller.rx_en &
+                    ~host.busy.status & ~self.pcie_dma0.writer.enable)]
+            name = "PCIE_DMA0_WRITER"
+            index = sorted(self.msis).index(name)
+            self.msis[name] = Mux(host.busy.status, host.irq, self.pcie_dma0.writer.irq) | rx.irq
+            self.comb += self.pcie_msi.irqs[index].eq(self.msis[name])
+            self.add_constant("WITH_HOST_TCD_RX")
+
         # VCTCXO -----------------------------------------------------------------------------------
         vctcxo_pads = platform.request("vctcxo")
         self.comb  += vctcxo_pads.sel.eq(self.limetop.fpgacfg.ext_clk)
         self.comb  += vctcxo_pads.en.eq(self.limetop.fpgacfg.tcxo_en)
 
-        self.comb += self.limetop.source.connect(self.pcie_dma0.sink, keep={"valid", "ready", "last", "data"}),
+        if with_dma_stall_test:
+            from gateware.dma_stall_test import DMAStallTest
+            self.dma_stall_test = DMAStallTest(self.limetop.source, self.pcie_dma0.sink)
+        else:
+            self.comb += self.limetop.source.connect(self.pcie_dma0.sink, keep={"valid", "ready", "last", "data"}),
 
-        # PCIE DMA -> TX Path -> LMS7002 Pipeline.
-        self.comb += [
-            self.pcie_dma0.source.connect(self.limetop.sink, omit=["ready"]),
-            self.pcie_dma0.source.ready.eq((self.limetop.sink.ready & self.limetop.fpgacfg.rx_en) | ~self.pcie_dma0.reader.enable),
-        ]
+        if not rx_only:
+            # PCIE DMA -> TX Path -> LMS7002 Pipeline.
+            self.comb += [
+                self.pcie_dma0.source.connect(self.limetop.sink, omit=["ready"]),
+                self.pcie_dma0.source.ready.eq((self.limetop.sink.ready & self.limetop.fpgacfg.rx_en) | ~self.pcie_dma0.reader.enable),
+            ]
 
-        self.comb += self.limetop.rxtx_top.tx_path.ext_reset_n.eq(self.pcie_dma0.reader.enable)
+            self.comb += self.limetop.rxtx_top.tx_path.ext_reset_n.eq(self.pcie_dma0.reader.enable)
+        else:
+            self.comb += [self.pcie_dma0.source.ready.eq(1), self.limetop.sink.valid.eq(0)]
+            self.add_constant("RX_ONLY")
+
 
         # RF Switches -------------------------------------------------------------------------------
         rfsw_pads         = platform.request("rf_switches")
@@ -667,6 +717,15 @@ def main():
     # Examples.
     parser.add_argument("--with-fft",       action="store_true", help="Enable FFT module examples.")
 
+    parser.add_argument("--with-host-tcd-rx", action="store_true",
+        help="Use shared HostTCD RX acquisition and timestamp completions.")
+
+    parser.add_argument("--with-dma-stall-test", action="store_true",
+        help="Add a timed RX DMA backpressure test CSR (requires HostTCD RX).")
+
+    parser.add_argument("--rx-only", action="store_true",
+        help="Exclude TX packet processing and payload buffers.")
+
     # Introspection.
     parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy JSON generation.")
 
@@ -694,6 +753,9 @@ def main():
             with_bscan            = args.with_bscan,
             with_ppsdo            = not args.no_ppsdo,
             with_fft              = args.with_fft,
+            with_host_tcd_rx      = args.with_host_tcd_rx,
+            with_dma_stall_test   = args.with_dma_stall_test,
+            rx_only               = args.rx_only,
             flash_boot            = args.flash_boot,
             gold_img              = args.gold,
             firmware_flash_offset = args.firmware_flash_offset,
@@ -726,7 +788,7 @@ def main():
                 f.write(f"TARGET={soc.platform.name.upper()}\n")
                 f.write(f"LINKER={linker}\n")
                 f.write("BSP_PROJECT_DIR=bsp/LimeSDR_XTRX\n")
-            os.system(f"cd firmware && make clean all")
+            subprocess.run(["make", "clean", "all"], cwd="firmware", check=True)
             bistream_output_dir = "bitstream/LimeSDR_XTRX"
             if not os.path.exists(bistream_output_dir):
                 os.makedirs(bistream_output_dir)

@@ -223,6 +223,7 @@ class LimeTop(LiteXModule):
         rx_sys_clk_domain    = "sys",
         rx_fixed_packet_size = False,
         rx_path_factory      = None,
+        with_tx              = True,
         TX_N_BUFF            = 5, # size of tx packet buffer packet queue
         TX_MAX_PCT_SIZE      = 8192, # Total tx packet buffer capacity in bytes
         tx_buffer_size       = 512, #TX buffer acts as CDC, so a minimum of 512 (4 cycles of 128bit) is required to instantiate the async FIFO
@@ -322,6 +323,7 @@ class LimeTop(LiteXModule):
 
             self.rxtx_top = RXTXTop(platform, self.fpgacfg, self.stream_start_controller.rx_en, self.stream_start_controller.tx_en,
                 # TX parameters
+                with_tx                = with_tx,
                 TX_N_BUFF              = TX_N_BUFF,
                 TX_IN_MAX_PCT_SIZE     = TX_MAX_PCT_SIZE,
                 TX_IN_PCT_DATA_W       = sink_width,
@@ -399,16 +401,22 @@ class LimeTop(LiteXModule):
             self.rx_pipeline.add(self.source)
 
             # ----- TX PIPELINE
-            self.tx_pipeline = stream.Pipeline()
-            self.tx_pipeline.add(self.sink)
-            if with_rx_tx_top:
-                self.tx_pipeline.add(self.rxtx_top.tx_path)
+            if with_tx:
+                self.tx_pipeline = stream.Pipeline()
+                self.tx_pipeline.add(self.sink)
+                if with_rx_tx_top:
+                    self.tx_pipeline.add(self.rxtx_top.tx_path)
+                else:
+                    warnings.warn("LimeTop: RXTX Top not used, TX pipeline will likely not work!")
+                if with_lms7002:
+                    self.tx_pipeline.add(self.lms7002_top)
+                else:
+                    self.tx_pipeline.add(self.phy_tx_source)
             else:
-                warnings.warn("LimeTop: RXTX Top not used, TX pipeline will likely not work!")
-            if with_lms7002:
-                self.tx_pipeline.add(self.lms7002_top)
-            else:
-                self.tx_pipeline.add(self.phy_tx_source)
+                self.comb += self.sink.ready.eq(1)
+                tx_sink = self.lms7002_top.sink if with_lms7002 else self.phy_tx_source
+                self.comb += [tx_sink.valid.eq(0), tx_sink.data.eq(0),
+                    tx_sink.keep.eq(0), tx_sink.last.eq(0)]
 
 
         # Interrupt --------------------------------------------------------------------------------

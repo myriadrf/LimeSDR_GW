@@ -26,6 +26,7 @@ class RXTXTop(LiteXModule):
         rx_stream_en=None,
         tx_stream_en=None,
         # TX parameters
+        with_tx            = True,
         TX_N_BUFF          = 4,
         TX_IN_MAX_PCT_SIZE     = 4096,
         TX_IN_PCT_DATA_W   = 128,
@@ -61,16 +62,17 @@ class RXTXTop(LiteXModule):
 
         # TX Path.
         # --------
-        self.tx_path = tx_path = TXPathTop(platform, fpgacfg_manager, tx_stream_en,
-            PCT_MAX_SIZE    = TX_IN_MAX_PCT_SIZE,
-            BUFF_COUNT      = TX_N_BUFF,
-            sink_width      = TX_IN_PCT_DATA_W,
-            s_clk_domain    = tx_s_clk_domain,
-            m_clk_domain    = tx_m_clk_domain,
-            rx_clk_domain   = rx_s_clk_domain, # FIXME: unsure
-            input_buff_size = tx_buffer_size,
-            output4channels = tx_4ch_mode,
-        )
+        if with_tx:
+            self.tx_path = tx_path = TXPathTop(platform, fpgacfg_manager, tx_stream_en,
+                PCT_MAX_SIZE    = TX_IN_MAX_PCT_SIZE,
+                BUFF_COUNT      = TX_N_BUFF,
+                sink_width      = TX_IN_PCT_DATA_W,
+                s_clk_domain    = tx_s_clk_domain,
+                m_clk_domain    = tx_m_clk_domain,
+                rx_clk_domain   = rx_s_clk_domain, # FIXME: unsure
+                input_buff_size = tx_buffer_size,
+                output4channels = tx_4ch_mode,
+            )
 
         # RX Path.
         # --------
@@ -87,13 +89,12 @@ class RXTXTop(LiteXModule):
 
         # Logic.
         # ------
-        self.comb += [
-
-            # RX <-> TX
-            tx_path.pct_loss_flg_clr.eq(rx_path.pct_hdr_cap),
-            tx_path.rx_sample_nr.eq(    rx_path.smpl_nr_cnt_out),
-            rx_path.tx_pct_loss_flg.eq( tx_path.pct_loss_flg),
-
-            # RX -> FIFO
-            self.rx_pct_fifo_aclrn_req.eq(rx_path.rx_pct_fifo_aclrn_req),
-        ]
+        self.comb += self.rx_pct_fifo_aclrn_req.eq(rx_path.rx_pct_fifo_aclrn_req)
+        if with_tx:
+            self.comb += [
+                tx_path.pct_loss_flg_clr.eq(rx_path.pct_hdr_cap),
+                tx_path.rx_sample_nr.eq(rx_path.smpl_nr_cnt_out),
+                rx_path.tx_pct_loss_flg.eq(tx_path.pct_loss_flg),
+            ]
+        else:
+            self.comb += rx_path.tx_pct_loss_flg.eq(0)

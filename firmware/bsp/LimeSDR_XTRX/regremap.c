@@ -68,7 +68,12 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
         value = limetop_fpgacfg_reg18_read();
         break;
     case 0x19:
+#ifdef CSR_LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE_ADDR
         value = limetop_rxtx_top_rx_path_pkt_size_read();
+#else
+        // HostTCD RX uses fixed sample blocks rather than legacy packets.
+        return false;
+#endif
         break;
     case 0x20:
         value = csr_read_simple(clk_ctrl_addrs.c1_phase);
@@ -220,7 +225,7 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
         break;
 #endif
     case 0x280:
-#ifdef TIMESOURCE_PRESENT
+#ifdef CSR_LIMETOP_RXTX_TOP_RX_PATH_TIMESTAMP_MIXER_TIMESTAMP_SETTINGS_ADDR
         value = limetop_rxtx_top_rx_path_timestamp_mixer_timestamp_settings_read() & 0xFFFF;
 #else
         // Reserved: timestamp mode selection.
@@ -350,7 +355,12 @@ bool writeCSR(uint8_t *address, uint8_t *wrdata_array)
         limetop_fpgacfg_reg18_write(value);
         break;
     case 0x19:
+#ifdef CSR_LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE_ADDR
         limetop_rxtx_top_rx_path_pkt_size_write(value);
+#else
+        // HostTCD RX uses fixed sample blocks rather than legacy packets.
+        return false;
+#endif
         break;
     case 0x20:
         csr_write_simple(value & 0x1FF, clk_ctrl_addrs.c1_phase);
@@ -432,8 +442,8 @@ bool writeCSR(uint8_t *address, uint8_t *wrdata_array)
         lms_clock_test_test_en_write((value & 0x4) >> 2);
         break;
     case 0x280:
-#ifdef TIMESOURCE_PRESENT
-    	limetop_rxtx_top_rx_path_timestamp_mixer_timestamp_settings_write(value);
+#ifdef CSR_LIMETOP_RXTX_TOP_RX_PATH_TIMESTAMP_MIXER_TIMESTAMP_SETTINGS_ADDR
+        limetop_rxtx_top_rx_path_timestamp_mixer_timestamp_settings_write(value);
 #else
         // Reserved: timestamp mode selection.
 #endif
