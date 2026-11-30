@@ -364,7 +364,7 @@ class BaseSoC(SoCCore):
             EP82_wsize         = 64,
             EP03_rdusedw_width = C_EP03_RDUSEDW_WIDTH,
             EP03_rwidth        = STRM0_FPGA_RX_RWIDTH,
-            EP83_wrusedw_width = C_EP83_WRUSEDW_WIDTH,
+            EP83_wrusedw_width = int(math.ceil(math.log2(ep83_fifo_size / (STRM0_FPGA_TX_WWIDTH // 8)))) + 1,
             EP83_wwidth        = STRM0_FPGA_TX_WWIDTH,
             EP83_wsize         = 2048,
             EP03_fifo_depth    = ep03_fifo_size // (FTDI_DQ_WIDTH // 8),
