@@ -62,6 +62,10 @@ TX_IN_PCT_HDR_SIZE   = 16
 TX_MAX_PCT_SIZE      = 8192   # Total payload RAM capacity in bytes
 TX_N_BUFF            = 16     # Metadata FIFO depth; does not increase payload RAM
 
+# Command-line defaults for the USB stream buffers, CPU SRAM and UART FIFOs (bytes / entries).
+USER_IMG_DEFAULTS = dict(ep03_fifo_size=5120, tx_buf_size=16384, ep83_fifo_size=12288, sram_size=0x1000, uart_fifo_depth=4)
+GOLDEN_IMG_DEFAULTS = dict(ep03_fifo_size=STRM0_FPGA_RX_SIZE, tx_buf_size=TX_MAX_PCT_SIZE, ep83_fifo_size=STRM0_FPGA_TX_SIZE, sram_size=0x2000, uart_fifo_depth=16)
+
 C_EP02_RDUSEDW_WIDTH = int(math.ceil(math.log2(CTRL0_FPGA_RX_SIZE / (CTRL0_FPGA_RX_RWIDTH // 8)))) + 1
 C_EP82_WRUSEDW_WIDTH = int(math.ceil(math.log2(CTRL0_FPGA_TX_SIZE / (CTRL0_FPGA_TX_WWIDTH // 8)))) + 1
 C_EP03_RDUSEDW_WIDTH = int(math.ceil(math.log2(STRM0_FPGA_RX_SIZE / (STRM0_FPGA_RX_RWIDTH // 8)))) + 1
@@ -497,13 +501,13 @@ def main():
     parser.add_argument("--with-spi-flash", action="store_true", help="Enable SPI Flash (MMAPed).")
     parser.add_argument("--golden",         action="store_true", help="Build golden image instead of user")
 
-    # USB streaming buffers (bytes). Defaults keep the current layout.
-    parser.add_argument("--ep03-fifo-size", default=4096, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read overlap the TX drain.")
-    parser.add_argument("--ep83-fifo-size", default=8192, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
-    parser.add_argument("--tx-buf-size",    default=TX_MAX_PCT_SIZE, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
-    parser.add_argument("--uart-fifo-depth", default=16, type=int, help="UART TX/RX FIFO depth (firmware console output only). 4 keeps the FIFOs small in logic: frees their 2 M9K at default buffer sizes, saves LEs near the M9K limit.")
+    # USB streaming buffers (bytes). Unset options take the user or golden defaults below.
+    parser.add_argument("--ep03-fifo-size", default=None, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read overlap the TX drain. Default: 5120 user, 4096 golden.")
+    parser.add_argument("--ep83-fifo-size", default=None, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes. Default: 12288 user, 8192 golden.")
+    parser.add_argument("--tx-buf-size",    default=None, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload). Default: 16384 user, 8192 golden.")
+    parser.add_argument("--uart-fifo-depth", default=None, type=int, help="UART TX/RX FIFO depth (firmware console output only). 4 keeps the FIFOs small in logic: frees their 2 M9K, saves LEs near the M9K limit. Default: 4 user, 16 golden.")
     parser.add_argument("--dense-ram-packing", action="store_true", help="Put shallow wide buffers (16 x 130 TX sample FIFO) in registers to save 3 M9K (costs LEs).")
-    parser.add_argument("--sram-size",      default=0x2000, type=lambda x: int(x, 0), help="CPU SRAM size in bytes (user image).")
+    parser.add_argument("--sram-size",      default=None, type=lambda x: int(x, 0), help="CPU SRAM size in bytes. Default: 0x1000 user, 0x2000 golden.")
 
     # Litescope Analyzer Probes.
     probeopts = parser.add_mutually_exclusive_group()
@@ -516,6 +520,13 @@ def main():
     parser.add_argument("--doc", action="store_true", help="Generate SOC ducumentation")
 
     args = parser.parse_args()
+
+    # User image: larger USB stream buffers (~233 us TX underrun tolerance); the 4 KB SRAM and
+    # 4-deep UART FIFOs free the M9K they need (61/61 M9K). Golden image keeps the original layout.
+    defaults = USER_IMG_DEFAULTS if not args.golden else GOLDEN_IMG_DEFAULTS
+    for name, value in defaults.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
 
     cpu_firmware = "firmware/firmware" + {True: ".bin", False: ".hex"}[args.golden]
     cpu_firmware = os.path.join(os.path.abspath(os.path.dirname(".")), cpu_firmware)

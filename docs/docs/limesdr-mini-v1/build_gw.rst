@@ -30,25 +30,25 @@ Available Build Options
 - ``--with-uartbone``: Enable UARTBone in the design.
 - ``--cable <cable>``: Specify the programming cable, if required by the selected flash flow.
 
-USB streaming buffer options (user image). The defaults keep the original buffer layout:
+USB streaming buffer options. The user image defaults hold about 233 us of TX samples before
+an underrun. The golden image (``--golden``) keeps the original layout, shown in brackets:
 
-- ``--ep03-fifo-size <bytes>``: PC->FPGA (TX) stream FIFO, default 4096. With 8192 the FPGA starts
-  the next FT601 read as soon as one 4096-byte burst fits, instead of waiting until the FIFO has
-  fully drained into the TX path.
-- ``--tx-buf-size <bytes>``: TX packet payload buffer, default 8192 (two 4096-byte packets).
-  16384 holds four packets, as in the original Quartus gateware.
-- ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 8192.
-- ``--sram-size <bytes>``: CPU SRAM, default 0x2000. 0x1000 is enough for the firmware and frees
-  4 M9K blocks for the buffers above.
-- ``--uart-fifo-depth <n>``: firmware UART TX/RX FIFO depth, default 16. The two 16-deep FIFOs use
-  2 M9K at the default buffer sizes; close to the M9K limit Quartus moves them to logic anyway.
-  4 keeps them small in logic (about 140 LEs less than 16 in logic). The UART only carries firmware
-  console output.
+- ``--ep03-fifo-size <bytes>``: PC->FPGA (TX) stream FIFO, default 5120 (golden 4096). Sizes
+  above 4096 start the next FT601 read as soon as one 4096-byte burst fits, instead of waiting
+  until the FIFO has fully drained into the TX path.
+- ``--tx-buf-size <bytes>``: TX packet payload buffer, default 16384, four 4096-byte packets as in
+  the original Quartus gateware (golden 8192).
+- ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 12288 (golden 8192).
+- ``--sram-size <bytes>``: CPU SRAM, default 0x1000 (golden 0x2000). 0x1000 is enough for the
+  firmware and frees 4 M9K blocks for the buffers above.
+- ``--uart-fifo-depth <n>``: firmware UART TX/RX FIFO depth, default 4 (golden 16). 4 keeps the
+  FIFOs small in logic and frees their 2 M9K. The UART only carries firmware console output.
 - ``--dense-ram-packing``: put the small TX sample FIFO in logic (saves 3 M9K, costs about
   1,000 LEs; does not fit together with the larger buffers).
 
-The MAX10 device is nearly full (about 93 % LEs, 55 of 61 M9K with the defaults). A combination
-that fits is ``--ep03-fifo-size 8192 --sram-size 0x1000 --tx-buf-size 16384`` (60 of 61 M9K).
+The MAX10 device is full with the user defaults: 61 of 61 M9K, about 94 % LEs. Larger buffers
+do not fit; the original layout (``--ep03-fifo-size 4096 --tx-buf-size 8192 --ep83-fifo-size 8192
+--sram-size 0x2000 --uart-fifo-depth 16``) uses 55 of 61 M9K.
 Register ``0x7FF0`` bit 0 reports an EP03 FIFO overflow since stream start (diagnostic).
 
 .. note::
