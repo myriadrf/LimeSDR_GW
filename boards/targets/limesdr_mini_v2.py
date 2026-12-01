@@ -347,7 +347,8 @@ class BaseSoC(SoCCore):
             ])
         ])
 
-        self.busy_delay  = BusyDelay(platform, "sys", 25, 100) # FIXME: freq?
+        # LED1 red busy indication held 100 ms after cpu_busy clears; clock_period (ns) follows sys.
+        self.busy_delay  = BusyDelay(platform, "sys", clock_period=round(1e9/sys_clk_freq), delay_time=100)
         self.comb       += self.busy_delay.busy_in.eq(self._gpo.fields.cpu_busy)
 
         self.comb +=[
