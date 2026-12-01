@@ -34,6 +34,15 @@ Available Build Options
 - ``--cable <cable>``: Specify the JTAG cable. The default is ``ft2232``.
   Use ``openFPGALoader --list-cables`` to list supported cable names.
 
+USB streaming buffer options. The defaults keep the original buffer layout:
+
+- ``--ep03-fifo-size <bytes>``: PC->FPGA (TX) stream FIFO, default 4096. Larger values (e.g. 16384)
+  start the next FT601 read as soon as one 4096-byte burst fits, instead of waiting until the
+  FIFO has fully drained into the TX path.
+- ``--tx-buf-size <bytes>``: TX packet payload buffer, default 8192 (two 4096-byte packets).
+  32768 holds eight packets, about 350 us at 23.04 MSps (16-bit samples), and raises what the
+  TX pre-buffer register ``0x0201`` can hold before streaming starts.
+
 User and Golden Bitstreams
 --------------------------
 

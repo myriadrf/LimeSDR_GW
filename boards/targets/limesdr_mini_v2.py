@@ -151,6 +151,8 @@ class BaseSoC(SoCCore):
         cpu_firmware   = None,
         with_ppsdo     = True,
         with_fft       = False,
+        ep03_fifo_size = STRM0_FPGA_RX_SIZE, # Stream PC->FPGA FIFO (bytes); > 4096 enables free-space read gating.
+        tx_buf_size    = TX_MAX_PCT_SIZE,    # TX packet payload RAM (bytes).
         **kwargs):
 
         # Assert Diamond Limitations ---------------------------------------------------------------
@@ -252,7 +254,7 @@ class BaseSoC(SoCCore):
             source_width       = STRM0_FPGA_TX_WWIDTH,
             source_clk_domain  = "sys",
             TX_N_BUFF          = TX_N_BUFF,
-            TX_MAX_PCT_SIZE    = TX_MAX_PCT_SIZE,
+            TX_MAX_PCT_SIZE    = tx_buf_size,
             with_rx_tx_top     = with_rx_tx_top,
 
             with_fft           = with_fft,
@@ -281,6 +283,8 @@ class BaseSoC(SoCCore):
             EP83_wrusedw_width = C_EP83_WRUSEDW_WIDTH,
             EP83_wwidth        = STRM0_FPGA_TX_WWIDTH,
             EP83_wsize         = 2048,
+            EP03_fifo_depth    = ep03_fifo_size // (FTDI_DQ_WIDTH // 8),
+            EP03_max_burst     = 4096 // (FTDI_DQ_WIDTH // 8), # LimeSuiteNG sets the EP03 stream pipe to 4096 B.
             s_clk_domain       = "sys",
             m_clk_domain       = "sys",
             ft_reset_n         = self.crg.ft_rst_n,
@@ -457,6 +461,10 @@ def main():
     # PPSDO.
     parser.add_argument("--no-ppsdo", action="store_true", help="Disable PPSDO support.")
 
+    # USB streaming buffers (bytes). Defaults keep the current layout.
+    parser.add_argument("--ep03-fifo-size", default=STRM0_FPGA_RX_SIZE, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read start once 4 KB fits instead of waiting for empty.")
+    parser.add_argument("--tx-buf-size",    default=TX_MAX_PCT_SIZE, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
+
     # Examples.
     parser.add_argument("--with-fft", action="store_true", help="Enable FFT module examples.")
 
@@ -485,6 +493,8 @@ def main():
             cpu_firmware   = None if prepare else "firmware/firmware.bin",
             with_ppsdo     = not args.no_ppsdo,
             with_fft       = args.with_fft,
+            ep03_fifo_size = args.ep03_fifo_size,
+            tx_buf_size    = args.tx_buf_size,
         )
         # LiteScope Analyzer Probes.
         if args.debug:
