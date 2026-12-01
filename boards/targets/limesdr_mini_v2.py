@@ -379,11 +379,11 @@ class BaseSoC(SoCCore):
             f.write("# Sys Clk / 77.5MHz.\n")
             f.write("create_clock -name SYS_CLK -period 12.903 [get_pins {OSCG.OSC}]\n\n")
 
-            # LMS7002M / 40MHz & 125MHz.
-            f.write("# LMS7002M / 40MHz & 125MHz.\n")
+            # LMS7002M / 40MHz & 61.44MHz (highest MCLK rate the board runs).
+            f.write("# LMS7002M / 40MHz & 61.44MHz.\n")
             f.write("create_clock -name LMK_CLK   -period 25.000 [get_ports LMK_CLK]\n")
-            f.write("create_clock -name LMS_MCLK1 -period 8.000  [get_ports LMS_MCLK1]\n")
-            f.write("create_clock -name LMS_MCLK2 -period 8.000  [get_ports LMS_MCLK2]\n")
+            f.write("create_clock -name LMS_MCLK1 -period 16.276 [get_ports LMS_MCLK1]\n")
+            f.write("create_clock -name LMS_MCLK2 -period 16.276 [get_ports LMS_MCLK2]\n")
         self.platform.add_sdc(timings_sdc_filename)
 
         # PPSDO ------------------------------------------------------------------------------------
