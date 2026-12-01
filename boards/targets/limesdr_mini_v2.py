@@ -66,6 +66,13 @@ C_EP82_WRUSEDW_WIDTH = int(math.ceil(math.log2(CTRL0_FPGA_TX_SIZE / (CTRL0_FPGA_
 C_EP03_RDUSEDW_WIDTH = int(math.ceil(math.log2(STRM0_FPGA_RX_SIZE / (STRM0_FPGA_RX_RWIDTH // 8)))) + 1
 C_EP83_WRUSEDW_WIDTH = int(math.ceil(math.log2(STRM0_FPGA_TX_SIZE / (STRM0_FPGA_TX_WWIDTH // 8)))) + 1
 
+# Sys clock: internal oscillator (OSCG, nominal 310 MHz, not calibrated) divided by OSCG_DIV.
+# DIV 4 (~77.5 MHz) did not close timing (CPU bus, SPI flash and PPSDO CPU paths, 67-73 MHz);
+# DIV 6 (~51.7 MHz) leaves margin for the oscillator running fast. Stream paths in sys are
+# 64-bit (FPGA->PC) and 128-bit (PC->FPGA), still above the FT601's 400 MB/s.
+OSCG_FREQ = 310e6
+OSCG_DIV  = 6
+
 # CRG ----------------------------------------------------------------------------------------------
 
 class _CRG(LiteXModule):
@@ -89,7 +96,7 @@ class _CRG(LiteXModule):
         por_done.attr.add("keep")
         self.specials += Instance("OSCG",
             # DIV values: 2: ~155MHz to 128: ~2.4MHz.
-            p_DIV = 4, # ~77.5MHz.
+            p_DIV = OSCG_DIV, # ~51.7MHz (see OSCG_DIV).
             o_OSC = self.cd_por.clk,
         )
         self.comb += por_done.eq(Reduce("AND", por_count))
@@ -100,8 +107,8 @@ class _CRG(LiteXModule):
         self.specials += AsyncResetSynchronizer(self.cd_sys, ~por_done)
 
         # FT601 Clk/Rst.
-        # FT601 RESET_N is released from the free-running OSCG (por) domain, about 3.4 ms after
-        # configuration (2**18 cycles at ~77.5 MHz). It must not depend on FT_CLK: the FT601
+        # FT601 RESET_N is released from the free-running OSCG (por) domain, about 5 ms after
+        # configuration (2**18 cycles at ~51.7 MHz). It must not depend on FT_CLK: the FT601
         # outputs FT_CLK and may stop it while held in reset, so a release clocked by FT_CLK can
         # deadlock (FT601 never re-enumerated after a JTAG SRAM load). The ft601 domain is held in
         # reset until RESET_N is released and then leaves reset on the first FT_CLK edges.
@@ -142,8 +149,8 @@ class BaseSoC(SoCCore):
         self.add_module(name=f"{name}_phy", module=uartbone_phy)
         self.add_module(name=name,          module=uartbone)
         self.bus.add_master(name=name, master=uartbone.wishbone)
-    #     sys_clk_freq is fixed 77.5e6
-    def __init__(self, sys_clk_freq=77.5e6, cpu_type="vexriscv", toolchain="trellis",
+    #     sys_clk_freq is fixed: OSCG nominal 310 MHz / OSCG_DIV.
+    def __init__(self, sys_clk_freq=OSCG_FREQ/OSCG_DIV, cpu_type="vexriscv", toolchain="trellis",
         with_bios      = False,
         with_rx_tx_top = True,
         with_uartbone  = False,
@@ -375,9 +382,9 @@ class BaseSoC(SoCCore):
             f.write("# FT601 / 100MHz.\n")
             f.write("create_clock -name FT_CLK  -period 10.000 [get_ports FT_CLK]\n\n")
 
-            # Sys Clk / 77.5MHz.
-            f.write("# Sys Clk / 77.5MHz.\n")
-            f.write("create_clock -name SYS_CLK -period 12.903 [get_pins {OSCG.OSC}]\n\n")
+            # Sys Clk / OSCG nominal 310 MHz / OSCG_DIV.
+            f.write(f"# Sys Clk / {sys_clk_freq/1e6:.2f}MHz.\n")
+            f.write(f"create_clock -name SYS_CLK -period {1e9/sys_clk_freq:.3f} [get_pins {{OSCG.OSC}}]\n\n")
 
             # LMS7002M / 40MHz & 61.44MHz (highest MCLK rate the board runs).
             f.write("# LMS7002M / 40MHz & 61.44MHz.\n")
