@@ -5,9 +5,6 @@
 #include <generated/soc.h>
 
 #include "regremap.h"
-#include "../LimeSDR_XTRX/regremap.h"
-
-#include "../../../deps/litex/litex/soc/software/include/hw/common.h"
 
 // To read and re-map old LMS64C protocol style SPI registers to Litex CSRs for LimeSDR-Mini-V1
 bool readCSR(uint8_t *address, uint8_t *regdata_array)
