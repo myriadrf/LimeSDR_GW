@@ -61,6 +61,11 @@ TX_IN_PCT_HDR_SIZE   = 16
 TX_MAX_PCT_SIZE      = 8192   # Total payload RAM capacity in bytes
 TX_N_BUFF            = 16     # Metadata FIFO depth; does not increase payload RAM
 
+# Default USB stream buffer sizes (bytes): ~530 us TX underrun tolerance.
+EP03_FIFO_SIZE_DEFAULT = 16384
+TX_BUF_SIZE_DEFAULT    = 32768
+EP83_FIFO_SIZE_DEFAULT = 32768
+
 C_EP02_RDUSEDW_WIDTH = int(math.ceil(math.log2(CTRL0_FPGA_RX_SIZE / (CTRL0_FPGA_RX_RWIDTH // 8)))) + 1
 C_EP82_WRUSEDW_WIDTH = int(math.ceil(math.log2(CTRL0_FPGA_TX_SIZE / (CTRL0_FPGA_TX_WWIDTH // 8)))) + 1
 C_EP03_RDUSEDW_WIDTH = int(math.ceil(math.log2(STRM0_FPGA_RX_SIZE / (STRM0_FPGA_RX_RWIDTH // 8)))) + 1
@@ -158,9 +163,9 @@ class BaseSoC(SoCCore):
         cpu_firmware   = None,
         with_ppsdo     = True,
         with_fft       = False,
-        ep03_fifo_size = STRM0_FPGA_RX_SIZE, # Stream PC->FPGA FIFO (bytes); > 4096 enables free-space read gating.
-        tx_buf_size    = TX_MAX_PCT_SIZE,    # TX packet payload RAM (bytes).
-        ep83_fifo_size = STRM0_FPGA_TX_SIZE, # Stream FPGA->PC FIFO (bytes).
+        ep03_fifo_size = EP03_FIFO_SIZE_DEFAULT, # Stream PC->FPGA FIFO (bytes); > 4096 enables free-space read gating.
+        tx_buf_size    = TX_BUF_SIZE_DEFAULT,    # TX packet payload RAM (bytes).
+        ep83_fifo_size = EP83_FIFO_SIZE_DEFAULT, # Stream FPGA->PC FIFO (bytes).
         **kwargs):
 
         # Assert Diamond Limitations ---------------------------------------------------------------
@@ -480,10 +485,10 @@ def main():
     # PPSDO.
     parser.add_argument("--no-ppsdo", action="store_true", help="Disable PPSDO support.")
 
-    # USB streaming buffers (bytes). Defaults keep the current layout.
-    parser.add_argument("--ep03-fifo-size", default=STRM0_FPGA_RX_SIZE, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read start once 4 KB fits instead of waiting for empty.")
-    parser.add_argument("--ep83-fifo-size", default=STRM0_FPGA_TX_SIZE, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
-    parser.add_argument("--tx-buf-size",    default=TX_MAX_PCT_SIZE, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
+    # USB streaming buffers (bytes). The originals were 4096 / 8192 / 8192.
+    parser.add_argument("--ep03-fifo-size", default=EP03_FIFO_SIZE_DEFAULT, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read start once 4 KB fits instead of waiting for empty.")
+    parser.add_argument("--ep83-fifo-size", default=EP83_FIFO_SIZE_DEFAULT, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
+    parser.add_argument("--tx-buf-size",    default=TX_BUF_SIZE_DEFAULT, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
 
     # Examples.
     parser.add_argument("--with-fft", action="store_true", help="Enable FFT module examples.")

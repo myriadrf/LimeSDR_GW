@@ -34,16 +34,17 @@ Available Build Options
 - ``--cable <cable>``: Specify the JTAG cable. The default is ``ft2232``.
   Use ``openFPGALoader --list-cables`` to list supported cable names.
 
-USB streaming buffer options. The defaults keep the original buffer layout:
+USB streaming buffer options. The defaults hold about 530 us of TX samples before an underrun
+(the original layout was 4096 / 8192 / 8192):
 
-- ``--ep03-fifo-size <bytes>``: PC->FPGA (TX) stream FIFO, default 4096. Larger values (e.g. 16384)
+- ``--ep03-fifo-size <bytes>``: PC->FPGA (TX) stream FIFO, default 16384. Sizes above 4096
   start the next FT601 read as soon as one 4096-byte burst fits, instead of waiting until the
   FIFO has fully drained into the TX path.
-- ``--tx-buf-size <bytes>``: TX packet payload buffer, default 8192 (two 4096-byte packets).
-  32768 holds eight packets, about 350 us at 23.04 MSps (16-bit samples), and raises what the
-  TX pre-buffer register ``0x0201`` can hold before streaming starts.
-- ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 8192. 32768 holds about 350 us
-  of RX samples at 23.04 MSps (16-bit samples).
+- ``--tx-buf-size <bytes>``: TX packet payload buffer, default 32768 (eight 4096-byte packets),
+  about 350 us at 23.04 MSps (16-bit samples). It also sets what the TX pre-buffer register
+  ``0x0201`` can hold before streaming starts.
+- ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 32768, about 350 us of RX
+  samples at 23.04 MSps (16-bit samples).
 
 User and Golden Bitstreams
 --------------------------
