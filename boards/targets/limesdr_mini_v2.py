@@ -153,6 +153,7 @@ class BaseSoC(SoCCore):
         with_fft       = False,
         ep03_fifo_size = STRM0_FPGA_RX_SIZE, # Stream PC->FPGA FIFO (bytes); > 4096 enables free-space read gating.
         tx_buf_size    = TX_MAX_PCT_SIZE,    # TX packet payload RAM (bytes).
+        ep83_fifo_size = STRM0_FPGA_TX_SIZE, # Stream FPGA->PC FIFO (bytes).
         **kwargs):
 
         # Assert Diamond Limitations ---------------------------------------------------------------
@@ -280,11 +281,12 @@ class BaseSoC(SoCCore):
             EP82_wsize         = 64,
             EP03_rdusedw_width = C_EP03_RDUSEDW_WIDTH,
             EP03_rwidth        = STRM0_FPGA_RX_RWIDTH,
-            EP83_wrusedw_width = C_EP83_WRUSEDW_WIDTH,
+            EP83_wrusedw_width = int(math.ceil(math.log2(ep83_fifo_size / (STRM0_FPGA_TX_WWIDTH // 8)))) + 1,
             EP83_wwidth        = STRM0_FPGA_TX_WWIDTH,
             EP83_wsize         = 2048,
             EP03_fifo_depth    = ep03_fifo_size // (FTDI_DQ_WIDTH // 8),
             EP03_max_burst     = 4096 // (FTDI_DQ_WIDTH // 8), # LimeSuiteNG sets the EP03 stream pipe to 4096 B.
+            EP83_fifo_depth    = ep83_fifo_size // (STRM0_FPGA_TX_WWIDTH // 8),
             s_clk_domain       = "sys",
             m_clk_domain       = "sys",
             ft_reset_n         = self.crg.ft_rst_n,
@@ -463,6 +465,7 @@ def main():
 
     # USB streaming buffers (bytes). Defaults keep the current layout.
     parser.add_argument("--ep03-fifo-size", default=STRM0_FPGA_RX_SIZE, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read start once 4 KB fits instead of waiting for empty.")
+    parser.add_argument("--ep83-fifo-size", default=STRM0_FPGA_TX_SIZE, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
     parser.add_argument("--tx-buf-size",    default=TX_MAX_PCT_SIZE, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
 
     # Examples.
@@ -495,6 +498,7 @@ def main():
             with_fft       = args.with_fft,
             ep03_fifo_size = args.ep03_fifo_size,
             tx_buf_size    = args.tx_buf_size,
+            ep83_fifo_size = args.ep83_fifo_size,
         )
         # LiteScope Analyzer Probes.
         if args.debug:

@@ -42,6 +42,8 @@ USB streaming buffer options. The defaults keep the original buffer layout:
 - ``--tx-buf-size <bytes>``: TX packet payload buffer, default 8192 (two 4096-byte packets).
   32768 holds eight packets, about 350 us at 23.04 MSps (16-bit samples), and raises what the
   TX pre-buffer register ``0x0201`` can hold before streaming starts.
+- ``--ep83-fifo-size <bytes>``: FPGA->PC (RX) stream FIFO, default 8192. 32768 holds about 350 us
+  of RX samples at 23.04 MSps (16-bit samples).
 
 User and Golden Bitstreams
 --------------------------
