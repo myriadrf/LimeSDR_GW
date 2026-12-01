@@ -100,8 +100,20 @@ class _CRG(LiteXModule):
         self.specials += AsyncResetSynchronizer(self.cd_sys, ~por_done)
 
         # FT601 Clk/Rst.
+        # FT601 RESET_N is released from the free-running OSCG (por) domain, about 3.4 ms after
+        # configuration (2**18 cycles at ~77.5 MHz). It must not depend on FT_CLK: the FT601
+        # outputs FT_CLK and may stop it while held in reset, so a release clocked by FT_CLK can
+        # deadlock (FT601 never re-enumerated after a JTAG SRAM load). The ft601 domain is held in
+        # reset until RESET_N is released and then leaves reset on the first FT_CLK edges.
+        ft_rst_count  = Signal(18)
+        self.ft_rst_n = ft_rst_n = Signal()
+        self.sync.por += If(ft_rst_count == (2**18 - 1),
+            ft_rst_n.eq(1),                    # registered: no compare glitch on the RESET_N pin
+        ).Else(
+            ft_rst_count.eq(ft_rst_count + 1),
+        )
         self.comb     += self.cd_ft601.clk.eq(self.ft_clk),
-        self.specials += AsyncResetSynchronizer(self.cd_ft601, ~por_done)
+        self.specials += AsyncResetSynchronizer(self.cd_ft601, ~por_done | ~ft_rst_n)
 
         # LMK_CLK
         self.comb += self.cd_lmk.clk.eq(self.lmk_clk)
@@ -271,6 +283,7 @@ class BaseSoC(SoCCore):
             EP83_wsize         = 2048,
             s_clk_domain       = "sys",
             m_clk_domain       = "sys",
+            ft_reset_n         = self.crg.ft_rst_n,
         )
 
         self.comb += [
