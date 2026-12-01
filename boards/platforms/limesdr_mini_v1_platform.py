@@ -206,5 +206,7 @@ class Platform(AlteraPlatform):
     def do_finalize(self, fragment):
         self.add_period_constraint(self.lookup_request("FT_CLK",    loose=True), 1e9/100e6)
         self.add_period_constraint(self.lookup_request("LMK_CLK",   loose=True), 1e9/40e6)
-        self.add_period_constraint(self.lookup_request("LMS:MCLK1", loose=True), 1e9/125e6)
-        self.add_period_constraint(self.lookup_request("LMS:MCLK2", loose=True), 1e9/125e6)
+        # LMS7002M interface clocks: constrained at the highest rate the board runs them
+        # (61.44 MHz), not 125 MHz. Keep in sync with LMS7002_timing.sdc.
+        self.add_period_constraint(self.lookup_request("LMS:MCLK1", loose=True), 1e9/61.44e6)
+        self.add_period_constraint(self.lookup_request("LMS:MCLK2", loose=True), 1e9/61.44e6)

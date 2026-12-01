@@ -13,9 +13,9 @@
 #Timing parameters
 # ----------------------------------------------------------------------------
 #LMS7002
-	#LMS_MCLK2 period
-set LMS_MCLK1_period  		8.00
-set LMS_MCLK2_period			8.00
+	#LMS_MCLK1/LMS_MCLK2 period: highest rate the board runs them (61.44 MHz)
+set LMS_MCLK1_period  		16.276
+set LMS_MCLK2_period			16.276
 	#Setup and hold times from datasheet
 set LMS_LMS7_Tsu				1.20
 set LMS_LMS7_Th				1.00
