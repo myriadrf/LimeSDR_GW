@@ -412,6 +412,15 @@ class BaseSoC(SoCCore):
             self.ppsdo.add_sources(dac_bits=10)
             self.comb += self.ppsdo.pps.eq(self.ppsdo_pps_input.pps)
 
+    # CSR Bridge -----------------------------------------------------------------------------------
+    # LiteX registers the Wishbone->CSR bridge only when the SoC has a LiteDRAM "sdram"
+    # (soc.py: register=hasattr(self, "sdram")), which this board never has. Unregistered,
+    # the CPU address goes combinationally through the bus arbiter grant and the CSR bank
+    # decode into the bank read-data register: the worst sys (OSCG) path in every build.
+    # The registered bridge adds one cycle per CSR access, irrelevant for firmware.
+    def add_csr_bridge(self, name="csr", origin=None, register=False):
+        return SoCCore.add_csr_bridge(self, name=name, origin=origin, register=True)
+
     # LiteScope Analyzer Probes --------------------------------------------------------------------
     def add_debug_probes(self):
         analyzer_signals = [
