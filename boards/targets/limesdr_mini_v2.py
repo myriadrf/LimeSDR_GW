@@ -256,6 +256,9 @@ class BaseSoC(SoCCore):
             self.add_spi_flash(mode="1x", clk_freq=100_000, module=W25Q128JV(Codes.READ_1_1_1), with_master=True)
 
         # LimeTop ----------------------------------------------------------------------------------
+        from gateware.lms7002_clk import ClkCfgRegs
+        ClkCfgRegs.phcfg_smpls_reset = 0x0FFF
+
         revision_pads = platform.request("revision")
 
         self.limetop  = LimeTop(self, platform, vendor="lattice",
