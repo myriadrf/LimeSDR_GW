@@ -48,7 +48,8 @@ class _StatusProxy:
 class ClkCfgRegs(LiteXModule):
     # Reset value of the auto phase search step size register (LMS64C 0x003F). Board targets
     # may change it before the SoC is built (host software does not write 0x003F).
-    phcfg_step_reset = 0x002
+    phcfg_step_reset  = 0x002
+    phcfg_smpls_reset = 0xEFFF
 
     def __init__(self, use_status_regs=False, unified_csr=False):
         if unified_csr:
@@ -220,7 +221,7 @@ class ClkCfgRegs(LiteXModule):
                                          description="Clock output 4 divider counter values (LMS64C 0x0032)")
 
             # LMS64C Register 0x003E: Auto Phase Configuration Samples
-            self.auto_phcfg_smpls = CSRStorage(size=16, reset=0xEFFF,
+            self.auto_phcfg_smpls = CSRStorage(size=16, reset=self.phcfg_smpls_reset,
                                                description="Number of samples to use during auto phase configuration (LMS64C 0x003E)")
 
             # LMS64C Register 0x003F: Auto Phase Configuration Step
@@ -378,7 +379,7 @@ class ClkCfgRegs(LiteXModule):
                                          description="Clock output 4 divider counter values")
             self.C1_Phase = CSRStorage(size=9, reset=0,
                                        description="Clock output 1 phase offset, in degrees")
-            self.Auto_PHcfg_smpls = CSRStorage(size=16, reset=0xEFFF,
+            self.Auto_PHcfg_smpls = CSRStorage(size=16, reset=self.phcfg_smpls_reset,
                                                description="Number of samples to use during auto phase configuration")
             self.Auto_PHcfg_step = CSRStorage(size=16, reset=self.phcfg_step_reset,description="Phase configuration step size")
 
