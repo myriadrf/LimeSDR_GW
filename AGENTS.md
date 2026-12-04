@@ -44,6 +44,12 @@ These instructions do not override tool-level access controls. Ask for approval 
 - Use the local checkout and pinned dependencies as the source of truth for implementation details. Report discrepancies between documentation and source code.
 - Use official online documentation if the corresponding local documentation is unavailable. Follow the Permissions section before initializing or updating dependencies.
 
+### Hardware references
+
+- Board hardware repositories are maintained under the [MyriadRF GitHub organization](https://github.com/myriadrf). Use the corresponding board repository and hardware revision when consulting schematics, pin assignments, clocking, I/O standards or peripheral connectivity. Prefer local checkouts when available.
+- Use [LMS7002M-docs](https://github.com/myriadrf/LMS7002M-docs) for LMS7002M register definitions, digital interfaces, clocking, operating modes and configuration sequences. Select documentation matching the device revision.
+- If the required hardware repository or revision is unavailable, report the limitation rather than assuming hardware connectivity.
+
 External references:
 
 - LimeSDR_GW: https://myriadrf.org/projects/limesdr-gw/
