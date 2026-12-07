@@ -2,13 +2,15 @@
 
 LimeSDR_GW provides reusable LiteX-based FPGA gateware and embedded firmware for LimeSDR boards.
 
+Branches: `develop` (active development), `master` (integration), tagged releases (stable).
+
 ## Permissions
 
 ### Allowed without additional approval
 
 - Read repository files, dependencies, documentation, logs and build reports.
 - Modify source files, tests and documentation within the requested task scope, subject to the restrictions below.
-- Run existing local simulations, lint checks and FPGA builds using the configured environment.
+- Run existing local simulations, lint checks and FPGA builds using the configured environment. Builds rewrite tracked files; see [Build workflow](#build-workflow).
 - Read hardware status, counters and CSRs using non-destructive operations.
 
 ### Requires explicit approval
@@ -25,17 +27,46 @@ These instructions do not override tool-level access controls. Ask for approval 
 
 ## Repository map
 
-- `boards/`: board-specific integration and configuration.
-- `gateware/`: FPGA modules and HDL integration.
-- `gateware/LimeDFB/`: LimeDFB HDL library.
-- `gateware/LimeDFB/docs/`: LimeDFB documentation.
-- `firmware/`: embedded CPU firmware.
-- `functions/`: project helper functions.
-- `tools/`: development utilities.
+- `boards/platforms/`: FPGA device, I/O pin lists, timing constraints and programmer definitions.
+- `boards/targets/`: per-board LiteX SoC targets and their build, load and flash options.
+- `gateware/`: FPGA modules and HDL integration; `gateware/board_specific/` holds per-board HDL and constraints.
+- Submodules:
+  - `gateware/LimeDFB/`: LimeDFB HDL library; documentation in `gateware/LimeDFB/docs/`.
+  - `gateware/LimePPSDO/`: GPS-disciplined oscillator logic.
+  - `gateware/AFE79xx/`: private, HiperSDR only; `update = none` in `.gitmodules`, so it is normally not checked out.
+- `firmware/`: embedded CPU firmware; board-specific BSPs and LMS64C register remapping in `firmware/bsp/<Board>/`.
+- `functions/`: Cloudflare Pages authentication middleware for the hosted documentation. Do not remove or modify.
+- `tools/`: development utilities (see `tools/README.md`).
 - `docs/`: LimeSDR_GW documentation.
-- `bitstream/`: bitstream-related files and release artifacts.
-- `litex_config.py`, `setup_litex.sh`: LiteX environment configuration and setup.
-- `.github/workflows/`: CI configuration.
+- `bitstream/`: committed release bitstreams and `bitstream/program_board.py`.
+- `litex_config.py`, `setup_litex.sh`: pinned LiteX dependency revisions and environment setup (`./setup_litex.sh --check` compares installed and pinned revisions).
+- `.github/workflows/`: release archive packaging only. There is no CI build or test.
+
+## Build workflow
+
+- **Setup, prerequisites and general build flow:** [docs/docs/quick_start.rst](docs/docs/quick_start.rst)
+- **FPGA and firmware toolchains:** [docs/docs/gateware_toolchains.rst](docs/docs/gateware_toolchains.rst), [docs/docs/firmware_toolchains.rst](docs/docs/firmware_toolchains.rst)
+- **Standalone firmware builds and debugging:** [docs/docs/modify_project.rst](docs/docs/modify_project.rst)
+- **Flash update and recovery flow:** [docs/docs/update_and_recovery.rst](docs/docs/update_and_recovery.rst)
+
+Agent-specific build notes (not covered in user docs):
+
+- Running `python3 -m boards.targets.<target>` without `--build` runs the prepare pass only (SoC elaboration, CSR/header generation and firmware compilation without vendor synthesis); use it as a fast check, and check `--help` for current target options.
+- `--load` and `--flash*` program hardware and require approval.
+- `firmware/env.mak` and in-tree firmware build outputs belong to whichever target ran last; re-run the prepare pass before standalone firmware builds or when switching boards.
+- Every target run regenerates tracked files under `docs/docs/<board>/litex_doc/`, and `--build` overwrites tracked release files in `bitstream/<Board>/`. Check `git status` afterward and do not keep unintended changes; updating release artifacts requires approval.
+- Root-level generated or scratch files (`csr.csv`, `soc_structure.json`, `analyzer.csv`, `*.vcd`, `build/`, `build_logs/`) are not sources. Do not commit them.
+
+### Targets
+
+See [docs/docs/gateware_overview.rst](docs/docs/gateware_overview.rst) for the board and architecture index, [docs/docs/quick_start.rst](docs/docs/quick_start.rst) for toolchain versions, and the per-board docs below (target modules live in `boards/targets/`):
+
+- `limesdr_xtrx`: [build guide](docs/docs/limesdr-xtrx/build_gw.rst) | [board overview](docs/docs/limesdr_xtrx.rst)
+- `ssdr`: [build guide](docs/docs/ssdr_rev2/build_gw.rst) | [board overview](docs/docs/ssdr_rev2.rst)
+- `hipersdr_44xx`: [build guide](docs/docs/hipersdr-44xx/build_gw.rst) | [board overview](docs/docs/HiperSDR_44xx.rst)
+- `limesdr_mini_v1`: [build guide](docs/docs/limesdr-mini-v1/build_gw.rst) | [board overview](docs/docs/limesdr_mini_v1.rst)
+- `limesdr_usb`: [build guide](docs/docs/limesdr-usb/build_gw.rst) | [board overview](docs/docs/limesdr_usb.rst)
+- `limesdr_mini_v2`: [build guide](docs/docs/limesdr-mini-v2/build_gw.rst) | [board overview](docs/docs/limesdr_mini_v2.rst)
 
 ## Reference documentation
 
@@ -61,15 +92,19 @@ External references:
 ## Development rules
 
 - Preserve existing user changes. Do not modify unrelated files or reformat unrelated code.
-- Preserve host-visible CSR addresses, register semantics, packet formats, timestamp behavior and LimeSuite/LimeSuiteNG compatibility unless the task explicitly requires an interface change.
+- Preserve host-visible CSR addresses, register semantics, packet formats, timestamp behavior and LimeSuite/LimeSuiteNG compatibility unless the task explicitly requires an interface change. This includes the LMS64C register remapping in `firmware/bsp/<Board>/regremap.c` and `firmware/LMS64C_protocol.h`.
 - Preserve existing supported boards, sample widths and SISO/MIMO configurations unless the task explicitly requires changing them.
-- Modify source files rather than generated HDL, CSR exports or build outputs.
+- Modify source files rather than generated HDL, CSR exports or build outputs. Generated documentation includes `docs/docs/<board>/litex_doc/` and `*_regremap_from_csv.rst`; regenerate register maps with `cd docs && make regmap-all` (or a per-board `regmap-*` target).
+- Changes to LimeDFB or LimePPSDO, including their documentation, belong in their upstream repositories and require approval. Integrate them here by updating the submodule pointer.
 
-## VHDL coding style
+## Coding style
 
-- All new and modified VHDL code must follow the LimeDFB HDL coding guidelines in `gateware/LimeDFB/docs/`. Use the official online guidelines linked above if the local documentation is unavailable.
-- Use the existing LimeDFB VSG configuration when running VHDL style checks.
-- Do not reformat unrelated legacy HDL or rename existing public interfaces solely for style compliance.
+- **VHDL:**
+  - All new and modified VHDL code must follow the LimeDFB HDL coding guidelines in `gateware/LimeDFB/docs/docs/coding_guidelines/coding_guidelines.md`, with module and testbench templates in the same directory. Use the official online guidelines linked above if the local documentation is unavailable.
+  - Run VHDL style checks with the LimeDFB VSG configuration: `vsg -c gateware/LimeDFB/vhdl_vsg/vhdl_vsg_cfg.yml -f <file.vhd>`.
+  - Do not reformat unrelated legacy HDL or rename existing public interfaces solely for style compliance.
+- **LiteX / Python:** Follow `docs/docs/best_practices.rst` (`foo_top.vhd` wrapped by `foo_top.py` / `FooTop`, `UPPER_SNAKE` port signals, `_` prefix for internal signals, `sink`/`source` AXIStream naming, `lower_snake` CSRs with `description=` / `CSRField` metadata) and LiteX style.
+- **Firmware C:** Follow `.clang-format` in the repository root (4-space indent, 120-column limit, strict bracing, right-aligned pointers).
 
 ## Documentation
 
@@ -84,4 +119,4 @@ External references:
 
 ## Change summary
 
-Summarize the changes, checks performed, verification results and remaining limitations. Explicitly state if no verification was performed.
+Summarize the changes, affected boards, host-interface compatibility, checks performed, verification results and remaining limitations. Explicitly state if no verification was performed.
