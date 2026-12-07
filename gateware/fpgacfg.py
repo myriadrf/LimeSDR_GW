@@ -45,6 +45,7 @@ class FPGACfg(LiteXModule):
 
         self.drct_clk_en       = Signal(16)
         self.clk_ena           = Signal(16)
+        self.local_lpbk_en     = Signal()
 
         # Stream delay signals
         # --------------
@@ -107,6 +108,10 @@ class FPGACfg(LiteXModule):
         ])
         self._clk_ena           = CSRStorage(4, reset=0b1111)              # 29
         self._sync_pulse_period = CSRStorage(32, reset=0x3D090)            # 30
+        self.local_lpbk         = CSRStorage(fields=[
+            CSRField("en", size=1, offset=0, reset=0,
+                description="FPGA internal pre-IO TX-to-RX local loopback enable. 0: Disabled (normal external LMS7002M IO), 1: Enabled (TX DIQ looped back to RX DIQ via CDC FIFO)."),
+        ])
 
         # # #
         # Logic.
@@ -145,6 +150,7 @@ class FPGACfg(LiteXModule):
             # Peripheral config.
             self.txant_pre.eq(        self._txant_pre.storage),
             self.txant_post.eq(       self._txant_post.storage),
+            self.local_lpbk_en.eq(    self.local_lpbk.fields.en),
 
         ]
 
