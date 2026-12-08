@@ -46,6 +46,11 @@ class FPGACfg(LiteXModule):
         self.drct_clk_en       = Signal(16)
         self.clk_ena           = Signal(16)
         self.local_lpbk_en     = Signal()
+        # Local loopback status inputs (sys domain), driven by LMS7002Top when it is built
+        # with_local_loopback; otherwise they stay 0 (loopback not available).
+        self.local_lpbk_avail  = Signal()
+        self.local_lpbk_ovf    = Signal()
+        self.local_lpbk_unf    = Signal()
 
         # Stream delay signals
         # --------------
@@ -110,7 +115,17 @@ class FPGACfg(LiteXModule):
         self._sync_pulse_period = CSRStorage(32, reset=0x3D090)            # 30
         self.local_lpbk         = CSRStorage(fields=[
             CSRField("en", size=1, offset=0, reset=0,
-                description="FPGA internal pre-IO TX-to-RX local loopback enable. 0: Disabled (normal external LMS7002M IO), 1: Enabled (TX DIQ looped back to RX DIQ via CDC FIFO)."),
+                description="FPGA internal pre-IO TX-to-RX local loopback enable. 0: Disabled (normal external LMS7002M IO), 1: Enabled (TX DIQ looped back to RX DIQ via CDC FIFO). No effect when the loopback is not built (local_lpbk_status.avail = 0)."),
+        ])
+        self.local_lpbk_status  = CSRStatus(fields=[
+            CSRField("en",    size=1, offset=0,
+                description="Effective local loopback enable: local_lpbk.en AND avail."),
+            CSRField("avail", size=1, offset=1,
+                description="Local loopback built into this gateware. 0: Not available, 1: Available."),
+            CSRField("ovf",   size=1, offset=2,
+                description="Sticky: a TX DIQ word was lost because the loopback CDC FIFO looked full while RX was reading. Cleared when the loopback is enabled again."),
+            CSRField("unf",   size=1, offset=3,
+                description="Sticky: an RX DIQ word was read while the loopback CDC FIFO looked empty (stale word). Cleared when the loopback is enabled again."),
         ])
 
         # # #
@@ -150,7 +165,11 @@ class FPGACfg(LiteXModule):
             # Peripheral config.
             self.txant_pre.eq(        self._txant_pre.storage),
             self.txant_post.eq(       self._txant_post.storage),
-            self.local_lpbk_en.eq(    self.local_lpbk.fields.en),
+            self.local_lpbk_en.eq(    self.local_lpbk.fields.en & self.local_lpbk_avail),
+            self.local_lpbk_status.fields.en.eq(   self.local_lpbk.fields.en & self.local_lpbk_avail),
+            self.local_lpbk_status.fields.avail.eq(self.local_lpbk_avail),
+            self.local_lpbk_status.fields.ovf.eq(  self.local_lpbk_ovf),
+            self.local_lpbk_status.fields.unf.eq(  self.local_lpbk_unf),
 
         ]
 

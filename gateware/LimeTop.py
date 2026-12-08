@@ -227,6 +227,7 @@ class LimeTop(LiteXModule):
         tx_buffer_size       = 512, #TX buffer acts as CDC, so a minimum of 512 (4 cycles of 128bit) is required to instantiate the async FIFO
         TX_WITHTXIQ_MUX        = False,
         TX_ALT_TEST_PTRN       = False, # see LMS7002Top(tx_alt_test_ptrn)
+        with_local_loopback    = False, # see LMS7002Top(with_local_loopback)
 
         with_lms7002         = True,
         # These clocks are only used if with_lms7002 is False
@@ -308,6 +309,7 @@ class LimeTop(LiteXModule):
                 one_chnl        = one_chnl,
                 with_txiq_mux   = TX_WITHTXIQ_MUX,
                 tx_alt_test_ptrn = TX_ALT_TEST_PTRN,
+                with_local_loopback = with_local_loopback,
                 unified_clk_csr = unified_clk_csr,
             )
         else:

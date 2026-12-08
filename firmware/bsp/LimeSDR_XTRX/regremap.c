@@ -226,7 +226,7 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
         value = limetop_rxtx_top_tx_path_payload_buff_cnt_read();
         break;
     case 0x203:
-        value = limetop_fpgacfg_local_lpbk_read() & 0xFFFF;
+        value = limetop_fpgacfg_local_lpbk_status_read() & 0xFFFF;
         break;
     case 0x280:
 #ifdef TIMESOURCE_PRESENT

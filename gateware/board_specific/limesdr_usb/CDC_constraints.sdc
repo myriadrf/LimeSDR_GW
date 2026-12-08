@@ -27,8 +27,8 @@ set cdc_gray_counters {
    limetop_rx_path_source_ep_cdc_graycounter1_q
    limetop_lms7002_top_tx_cdc_graycounter0_q
    limetop_lms7002_top_tx_cdc_graycounter1_q
-   limetop_lms7002_top_lpbk_cdc_graycounter0_q
-   limetop_lms7002_top_lpbk_cdc_graycounter1_q
+   limetop_lms7002_top_lpbk_graycounter0_q
+   limetop_lms7002_top_lpbk_graycounter1_q
 }
 
 foreach gc $cdc_gray_counters {

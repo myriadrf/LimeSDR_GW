@@ -176,6 +176,7 @@ class BaseSoC(SoCCore):
         with_bscan            = False,
         with_ppsdo            = True,
         with_fft              = False,
+        with_local_loopback   = True,
         flash_boot            = False,
         gold_img              = False,
         firmware_flash_offset = 0x220000,
@@ -430,6 +431,7 @@ class BaseSoC(SoCCore):
 
             with_rx_tx_top       = True,
             with_fft             = with_fft,
+            with_local_loopback  = with_local_loopback,
 
             # FPGACFG.
             board_id             = 27,
@@ -664,6 +666,9 @@ def main():
     # PPSDO.
     parser.add_argument("--no-ppsdo", action="store_true", help="Disable PPSDO support.")
 
+    # FPGA internal pre-IO TX-to-RX local loopback (host reg 0x0203).
+    parser.add_argument("--no-local-loopback", action="store_true", help="Disable FPGA local loopback support.")
+
     # Examples.
     parser.add_argument("--with-fft",       action="store_true", help="Enable FFT module examples.")
 
@@ -694,6 +699,7 @@ def main():
             with_bscan            = args.with_bscan,
             with_ppsdo            = not args.no_ppsdo,
             with_fft              = args.with_fft,
+            with_local_loopback   = not args.no_local_loopback,
             flash_boot            = args.flash_boot,
             gold_img              = args.gold,
             firmware_flash_offset = args.firmware_flash_offset,

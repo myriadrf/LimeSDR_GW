@@ -226,7 +226,7 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
 #endif
 #ifdef CSR_LIMETOP_FPGACFG_LOCAL_LPBK_ADDR
     case 0x203:
-        value = limetop_fpgacfg_local_lpbk_read() & 0xFFFF;
+        value = limetop_fpgacfg_local_lpbk_status_read() & 0xFFFF;
         break;
 #endif
 
