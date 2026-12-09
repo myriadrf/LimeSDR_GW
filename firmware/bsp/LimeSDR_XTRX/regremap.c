@@ -64,6 +64,9 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
     case 0x10:
         value = limetop_fpgacfg_txant_post_read();
         break;
+    case 0x13:
+        value = limetop_lms7002_top_lms1_read();
+        break;
     case 0x18:
         value = limetop_fpgacfg_reg18_read();
         break;
