@@ -185,19 +185,29 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
     uint16_t PhaseMaxBest = 0;
     uint8_t PhaseWindowFound = 0;
     uint16_t PhaseMiddle;
+    uint16_t last_i = 0;
+    uint8_t first_window_at_zero = 0;
+    uint8_t first_window_closed = 0;
+    uint16_t first_window_end = 0;
 
     uint8_t cmp_error;
-    uint32_t timeout = 0;
-    uint32_t timeout_limit = 2000000; // Function will timeout after 2 seconds
+    uint32_t timeout;
+    const uint32_t lock_timeout_limit = 10000;
+    const uint32_t cmp_reset_timeout_limit = 10000;
+    const uint32_t cmp_done_timeout_limit = 100000;
+
     // Read divider counter values
-    uint8_t divider = csr_read_simple(ctrl_addresses->c1_div_cnt);
+    uint16_t divider = csr_read_simple(ctrl_addresses->c1_div_cnt);
     // Sum counter values to get effective divider value
     divider = (divider & 0xFF) + ((divider >> 8) & 0xFF);
+    if (csr_read_simple(ctrl_addresses->c1_div_byp) == 1) {
+        divider = 1;
+    }
+    if (divider == 0) {
+        return AUTO_PH_MMCM_CFG_FAILURE;
+    }
 
-    // Calculate max phase index
-    // *8 for 360 degree phase, to avoid missing phase windows
-    // overlapping 0 phase we increase it to 540 degrees
-    uint16_t max_phase_long = divider * 12;
+    // Calculate max phase index (*8 for 360 degree phase)
     uint16_t max_phase = divider * 8;
 
     // Skip some phases on lower frequencies to save time
@@ -205,8 +215,11 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
     // larger divider - more phase options
     //// Aim for at most 4 degrees of phase resolution
     //// 8 and 16 degree resolution for low and very low frequencies
-    uint8_t step = ceil(max_phase/90.0);
-    step = step << (divider/32);
+    uint8_t step = ceil(max_phase / 90.0);
+    step = step << (divider / 32);
+    if (step == 0) {
+        step = 1;
+    }
 
     typedef enum state {
         PHASE_MIN,
@@ -218,21 +231,22 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
     // Set initial configuration
     Update_MMCM_CFG(pll_addresses, ctrl_addresses);
 
-    for (uint16_t i = 0; i <= max_phase_long; i+= step) {
-        // make sure written values are valid
-        phase_mux = ((i%max_phase) & 0x7);
-        delay_time = (i%max_phase) >> 3;
+    for (uint16_t i = 0; i < max_phase; i += step) {
+        last_i = i;
+        phase_mux = (i & 0x7);
+        delay_time = (i >> 3);
 
         csr_write_simple(1, pll_addresses->reset);
         Write_MMCM_DRP(pll_addresses, PowerReg_7Series, 0xffff);
         SetPhase_DRP(pll_addresses, phase_mux, delay_time, ClkReg1_CLKOUT1, ClkReg2_CLKOUT1);
         csr_write_simple(0, pll_addresses->reset);
 
-        //         Wait for lock before continuing
+        // Wait for lock before continuing
+        timeout = 0;
         while (csr_read_simple(pll_addresses->locked) == 0) {
             busy_wait_us(1);
             timeout++;
-            if (timeout > timeout_limit) {
+            if (timeout > lock_timeout_limit) {
                 return AUTO_PH_MMCM_CFG_TIMEOUT;
             }
         }
@@ -241,10 +255,11 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
         csr_write_simple(0, smpl_cmp_addrs->cmp_start);
 
         // Wait for done to reset before continuing
+        timeout = 0;
         while (csr_read_simple(smpl_cmp_addrs->cmp_done) != 0) {
             busy_wait_us(1);
             timeout++;
-            if (timeout > timeout_limit) {
+            if (timeout > cmp_reset_timeout_limit) {
                 return AUTO_PH_MMCM_CFG_TIMEOUT;
             }
         }
@@ -252,11 +267,12 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
         // Start sample compare module
         csr_write_simple(1, smpl_cmp_addrs->cmp_start);
 
-        //         Wait for sample compare to be done
+        // Wait for sample compare to be done
+        timeout = 0;
         while (csr_read_simple(smpl_cmp_addrs->cmp_done) == 0) {
             busy_wait_us(1);
             timeout++;
-            if (timeout > timeout_limit) {
+            if (timeout > cmp_done_timeout_limit) {
                 return AUTO_PH_MMCM_CFG_TIMEOUT;
             }
         }
@@ -266,43 +282,55 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
             case PHASE_MIN:
                 if (cmp_error == 0) {
                     PhaseMin = i;
-                    // printf("PhaseMin = %d\n", PhaseMin);
+                    if (i == 0) {
+                        first_window_at_zero = 1;
+                    }
                     phase_state = PHASE_MAX;
                 }
                 break;
 
             case PHASE_MAX:
                 if (cmp_error == 1) {
-                    PhaseMax = i - 1;
-                    // If no window is yet found, this is the best one
-                    if (PhaseWindowFound == 0) {
+                    PhaseMax = i - step;
+                    if (first_window_at_zero && !first_window_closed) {
+                        first_window_end = PhaseMax;
+                        first_window_closed = 1;
+                    }
+                    // If no window is yet found, or a better window is found, update best
+                    if (PhaseWindowFound == 0 || (PhaseMax - PhaseMin) > (PhaseMaxBest - PhaseMinBest)) {
                         PhaseMinBest = PhaseMin;
                         PhaseMaxBest = PhaseMax;
                         PhaseWindowFound = 1;
                     }
-                    else {
-                        // If a better window is found, replace old one
-                        if ((PhaseMax-PhaseMin) > (PhaseMaxBest-PhaseMinBest)) {
-                            PhaseMinBest = PhaseMin;
-                            PhaseMaxBest = PhaseMax;
-                        }
-                    }
-                    // printf("PhaseMax = %d\n", PhaseMax);
                     phase_state = PHASE_MIN;
                 }
                 break;
         }
     }
+
+    // Finalize an open window at the end of the 360-degree sweep
+    if (phase_state == PHASE_MAX) {
+        if (first_window_at_zero && !first_window_closed) {
+            PhaseMinBest = 0;
+            PhaseMaxBest = last_i;
+            PhaseWindowFound = 1;
+        } else {
+            PhaseMax = (first_window_at_zero && first_window_closed) ? (max_phase + first_window_end) : last_i;
+            if (PhaseWindowFound == 0 || (PhaseMax - PhaseMin) > (PhaseMaxBest - PhaseMinBest)) {
+                PhaseMinBest = PhaseMin;
+                PhaseMaxBest = PhaseMax;
+                PhaseWindowFound = 1;
+            }
+        }
+    }
+
     // Check results
     if (PhaseWindowFound == 0) {
         // All phase values were checked and no good values found
         return AUTO_PH_MMCM_CFG_FAILURE;
     }
     // If function did not return yet, means we have found a valid phase window and can set it
-    PhaseMiddle = (PhaseMinBest + PhaseMaxBest) / 2;
-    // printf("PhaseMiddle = %d\n", PhaseMiddle);
-    // make sure written values are valid
-    PhaseMiddle = PhaseMiddle % max_phase;
+    PhaseMiddle = ((PhaseMinBest + PhaseMaxBest) / 2) % max_phase;
     phase_mux = (PhaseMiddle & 0x7);
     delay_time = PhaseMiddle >> 3;
 
@@ -311,15 +339,15 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
     SetPhase_DRP(pll_addresses, phase_mux, delay_time, ClkReg1_CLKOUT1, ClkReg2_CLKOUT1);
     csr_write_simple(0, pll_addresses->reset);
 
-    //			 Wait for lock before continuing
+    // Wait for lock before continuing
+    timeout = 0;
     while (csr_read_simple(pll_addresses->locked) == 0) {
         busy_wait_us(1);
         timeout++;
-        if (timeout > timeout_limit) {
+        if (timeout > lock_timeout_limit) {
             return AUTO_PH_MMCM_CFG_TIMEOUT;
         }
     }
-
 
     return AUTO_PH_MMCM_CFG_SUCCESS;
 }

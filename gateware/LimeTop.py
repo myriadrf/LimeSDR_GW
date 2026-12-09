@@ -226,7 +226,7 @@ class LimeTop(LiteXModule):
         TX_MAX_PCT_SIZE      = 8192, # Total tx packet buffer capacity in bytes
         tx_buffer_size       = 512, #TX buffer acts as CDC, so a minimum of 512 (4 cycles of 128bit) is required to instantiate the async FIFO
         TX_WITHTXIQ_MUX        = False,
-        TX_ALT_TEST_PTRN       = False, # see LMS7002Top(tx_alt_test_ptrn)
+        TX_ALT_TEST_PTRN       = True, # see LMS7002Top(tx_alt_test_ptrn)
         with_local_loopback    = False, # see LMS7002Top(with_local_loopback)
 
         with_lms7002         = True,
