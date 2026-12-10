@@ -21,6 +21,10 @@
 
 #define FW_VER_MAIN 11 // New main.c/bsp structure
 
+#ifndef AUTOPH_RX_OFFSET_DECIDEG
+#    define AUTOPH_RX_OFFSET_DECIDEG 0 // RX auto phase search: shift from window centre, 0.1 deg (see bsp.h)
+#endif                                 // Currently only implemented for XTRX
+
 /*-----------------------------------------------------------------------*/
 /* Constants                                                             */
 /*-----------------------------------------------------------------------*/
@@ -815,7 +819,8 @@ int main(void)
                 // CHECK PHASE MODE
                 if (phcfgmode == 1) {
                     // Automatic phase search
-                    rez = AutoPH_MMCM_CFG(pll_addrs_pointer, &clk_ctrl_addrs, &smpl_cmp_addrs);
+                    rez = AutoPH_MMCM_CFG(pll_addrs_pointer, &clk_ctrl_addrs, &smpl_cmp_addrs,
+                                          (pll_ind == 1) ? AUTOPH_RX_OFFSET_DECIDEG : 0);
                 } else {
                     // Manual phase set
                     Update_MMCM_CFG(pll_addrs_pointer, &clk_ctrl_addrs);

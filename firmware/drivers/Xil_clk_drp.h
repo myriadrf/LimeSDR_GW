@@ -129,6 +129,9 @@ void SetMMCM_CLKREG(PLL_ADDRS *addresses, uint8_t DIVIDE, uint32_t PHASE, uint16
 
 void Update_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses);
 
-int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SMPL_CMP_ADDRS *smpl_cmp_addrs);
+// centre_offset_decideg: shift from the centre of the widest passing window, in tenths of a
+// degree of the searched clock; clamped to a quarter of the window width.
+int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SMPL_CMP_ADDRS *smpl_cmp_addrs,
+                    int16_t centre_offset_decideg);
 
 #endif // ED_LIMESDR_XTRX_LITEX_GW_XIL_CLK_DRP_H

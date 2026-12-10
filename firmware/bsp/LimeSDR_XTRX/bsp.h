@@ -43,7 +43,14 @@ extern uint16_t g_bsp_hw_ver;
 #define BSP_DEV_TYPE   LMS_DEV_XTRX
 #define BSP_HW_VER     g_bsp_hw_ver
 #define BSP_EXP_BOARD  EXP_BOARD_UNSUPPORTED
-#define BSP_FW_VER     11 // New main.c/bsp structure
+#define BSP_FW_VER     12 // 12: RX auto phase search offset (AUTOPH_RX_OFFSET_DECIDEG)
+
+/* Interface clock phase search */
+// The RX (DIQ2) auto phase search pattern (LMS7002M TSG DC 0xAAA/0x555) toggles every pin on
+// every word, so it passes a wider window than real data, mostly on the late side: at
+// 122.88 MHz MIMO the search centre is about 9-14 deg later than the data-eye centre.
+// Shift the chosen RX phase earlier by this amount (tenths of a degree of the C1 clock).
+#define AUTOPH_RX_OFFSET_DECIDEG (-135)
 
 /* I2C Addresses */
 #define BSP_I2C_DAC_ADDR    0x4C

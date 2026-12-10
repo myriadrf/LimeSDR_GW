@@ -176,7 +176,8 @@ void SetMMCM_CLKREG(PLL_ADDRS *addresses, uint8_t DIVIDE, uint32_t PHASE, uint16
     Write_MMCM_DRP(addresses, clkreg2_adr, reg_val_2);
 }
 
-int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SMPL_CMP_ADDRS *smpl_cmp_addrs) {
+int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SMPL_CMP_ADDRS *smpl_cmp_addrs,
+                    int16_t centre_offset_decideg) {
     uint8_t phase_mux;
     uint8_t delay_time;
     uint16_t PhaseMin = 0;
@@ -330,7 +331,20 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
         return AUTO_PH_MMCM_CFG_FAILURE;
     }
     // If function did not return yet, means we have found a valid phase window and can set it
-    PhaseMiddle = ((PhaseMinBest + PhaseMaxBest) / 2) % max_phase;
+    int32_t centre = ((int32_t)PhaseMinBest + (int32_t)PhaseMaxBest) / 2;
+    if (centre_offset_decideg != 0) {
+        // Per-board shift from the window centre, converted to phase steps (max_phase steps = 360 deg)
+        // and kept within the middle half of the window found.
+        int32_t window = (int32_t)PhaseMaxBest - (int32_t)PhaseMinBest;
+        int32_t offset = ((int32_t)centre_offset_decideg * (int32_t)max_phase) / 3600;
+        if (offset > window / 4) {
+            offset = window / 4;
+        } else if (offset < -(window / 4)) {
+            offset = -(window / 4);
+        }
+        centre += offset;
+    }
+    PhaseMiddle = (uint16_t)((centre + max_phase) % max_phase);
     phase_mux = (PhaseMiddle & 0x7);
     delay_time = PhaseMiddle >> 3;
 
