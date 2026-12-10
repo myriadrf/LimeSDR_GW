@@ -398,18 +398,6 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
     case 0x7FE5:
         // Reserved: return zero for compatibility with SSDR/XTRX.
         break;
-    case 0x7FF4: /* RX PLL last auto phase search result, low/high 16 bits:  */
-        value = ps_diag_rx_ps_dbg_read() & 0xFFFF;          /* [31] err [30] fail seen */
-        break;                                                /* [29:20] min [19:10] max */
-    case 0x7FF5:                                              /* [9:0] window centre     */
-        value = (ps_diag_rx_ps_dbg_read() >> 16) & 0xFFFF;
-        break;
-    case 0x7FF6: /* TX PLL, same layout */
-        value = ps_diag_tx_ps_dbg_read() & 0xFFFF;
-        break;
-    case 0x7FF7:
-        value = (ps_diag_tx_ps_dbg_read() >> 16) & 0xFFFF;
-        break;
 
     default:
         return false;

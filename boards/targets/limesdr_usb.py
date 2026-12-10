@@ -338,19 +338,6 @@ class BaseSoC(SoCCore):
             self.pss.tx_pct_loss_flg.eq(self.limetop.rxtx_top.tx_path.pct_loss_flg),
         ]
 
-        # Last automatic TX/RX interface phase search result, read by the host at
-        # LMS64C 0x7FF4/5 (RX) and 0x7FF6/7 (TX): [31] error, [30] failure seen,
-        # [29:20] window min, [19:10] window max, [9:0] final point before bias
-        # (step_cnt units = PLL phase steps from the search start, search direction).
-        _civ_pll = self.limetop.lms7002_top.lms7002_clk.cycloneiv_pll
-        self.ps_diag = LiteXModule()
-        self.ps_diag.rx_ps_dbg = CSRStatus(32, description="RX PLL last auto phase search result.")
-        self.ps_diag.tx_ps_dbg = CSRStatus(32, description="TX PLL last auto phase search result.")
-        self.comb += [
-            self.ps_diag.rx_ps_dbg.status.eq(_civ_pll.rxpll_ps_dbg),
-            self.ps_diag.tx_ps_dbg.status.eq(_civ_pll.txpll_ps_dbg),
-        ]
-
         # WFMPlayer wiring. The WFM player is a DDR-backed feature, so the PSS only
         # instantiates it when DDR modules are present (add_ddr_modules / not no_ddr).
         # The --with-cpu-debug build implies --no-ddr for EP4CE40 headroom and therefore
