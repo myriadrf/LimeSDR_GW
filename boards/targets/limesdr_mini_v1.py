@@ -388,7 +388,7 @@ class BaseSoC(SoCCore):
             self.comb += [
                 self.limetop.rxtx_top.tx_path.ext_reset_n.eq(self.limetop.fpgacfg.rx_en),
                 # FT601 <-> RXTX Top.
-                self.ft601.stream_fifo_fpga_pc_reset_n.eq(self.limetop.rxtx_top.rx_pct_fifo_aclrn_req),
+                self.ft601.stream_fifo_fpga_pc_reset_n.eq(self.limetop.stream_start_controller.rx_en),
                 self.ft601.stream_fifo_pc_fpga_reset_n.eq(self.limetop.stream_start_controller.rx_en),
             ]
 
