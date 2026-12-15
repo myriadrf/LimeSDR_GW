@@ -632,7 +632,7 @@ TXPATHCFG Registers (``0x0200`` - ``0x021F``)
      - Reserved.
 
 Register Bitfield Reference
--------------------
+---------------------------
 
 Bit fields below are shown from MSB to LSB where applicable.
 

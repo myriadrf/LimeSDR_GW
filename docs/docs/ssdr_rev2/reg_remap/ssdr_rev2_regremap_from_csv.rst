@@ -470,7 +470,7 @@ MEMCFG Registers (``0xFFE0`` - ``0xFFFF``)
      - All MEMCFG addresses in this documented range are reserved.
 
 Register Bitfield Reference
--------------------
+---------------------------
 
 Bit fields below are shown from MSB to LSB where applicable.
 

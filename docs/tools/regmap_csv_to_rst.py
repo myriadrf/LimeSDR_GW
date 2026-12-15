@@ -291,7 +291,7 @@ def render(
         out.append("")
 
     out.append("Register Bitfield Reference")
-    out.append("-------------------")
+    out.append(underline("Register Bitfield Reference", "-"))
     out.append("")
     out.append("Bit fields below are shown from MSB to LSB where applicable.")
     out.append("")

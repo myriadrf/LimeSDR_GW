@@ -25,7 +25,7 @@ Quick Navigation
    * - :ref:`PERIPHCFG <mini_v1_regmap_periphcfg>`
      - ``0x00C0`` - ``0x00DF``
      - GPIO and peripheral override/readback control
-   * - :ref:`txpath_cfg <mini_v1_regmap_txpath_cfg>`
+   * - :ref:`TXPATHCFG <mini_v1_regmap_txpathcfg>`
      - ``0x0200`` - ``0x021F``
      - TX path configuration and stream-start buffering controls
 
@@ -597,12 +597,12 @@ PERIPHCFG Registers (``0x00C0`` - ``0x00DF``)
      - \-
      - Reserved.
 
-.. _mini_v1_regmap_txpath_cfg:
+.. _mini_v1_regmap_txpathcfg:
 
-txpath_cfg Registers (``0x0200`` - ``0x021F``)
-----------------------------------------------
+TXPATHCFG Registers (``0x0200`` - ``0x021F``)
+---------------------------------------------
 
-.. list-table:: txpath_cfg registers
+.. list-table:: TXPATHCFG registers
    :header-rows: 1
    :widths: 10 12 20 58
 
@@ -618,13 +618,21 @@ txpath_cfg Registers (``0x0200`` - ``0x021F``)
      - ``0x0000``
      - ``payload_buff_cnt``
      - Payload FIFO words (128-bit) to buffer before starting sync_dis output (0 = disabled). Clamped to TX payload buffer size; output also starts once the TX buffer cannot accept more data.
-   * - :ref:`0x0202 <mini_v1_regmap_txpath_cfg>` - :ref:`0x021F <mini_v1_regmap_txpath_cfg>`
+   * - :ref:`0x0202 <mini_v1_regmap_txpathcfg>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+   * - :ref:`0x0203 <mini_v1_reg_0203>`
+     - ``0x0000``
+     - ``local_lpbk``
+     - FPGA internal pre-IO TX-to-RX local loopback control.
+   * - :ref:`0x0204 <mini_v1_regmap_txpathcfg>` - :ref:`0x021F <mini_v1_regmap_txpathcfg>`
      - ``0x0000``
      - \-
      - Reserved.
 
 Register Bitfield Reference
--------------------
+---------------------------
 
 Bit fields below are shown from MSB to LSB where applicable.
 
@@ -2811,3 +2819,46 @@ Address: ``0x0201`` | Default: ``0x0000`` | Access: R/W
      - ``payload_buff_cnt``
      - 0..65535
      - Payload FIFO words (128-bit) to buffer before starting sync_dis output (0 = disabled). Clamped to TX payload buffer size; output also starts once the TX buffer cannot accept more data.
+
+.. _mini_v1_reg_0203:
+
+``0x0203`` - local_lpbk
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0203`` | Default: ``0x0000`` | Access: R/W
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 1, "name": "local_lpbk_en"},
+     {"bits": 1, "name": "local_lpbk_avail"},
+     {"bits": 1, "name": "local_lpbk_ovf"},
+     {"bits": 1, "name": "local_lpbk_unf"},
+     {"bits": 4, "name": "Reserved [7:4]"},
+     {"bits": 8, "name": "Reserved [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[3]``
+     - ``local_lpbk_unf``
+     - 0 = no underflow, 1 = underflow
+     - Read only. Sticky: an RX DIQ word was read while the loopback CDC FIFO looked empty (stale word). Cleared when local_lpbk_en is set again. Diagnostic only; never stalls the data.
+   * - ``[2]``
+     - ``local_lpbk_ovf``
+     - 0 = no overflow, 1 = overflow
+     - Read only. Sticky: a TX DIQ word was lost because the loopback CDC FIFO looked full while RX was reading. Cleared when local_lpbk_en is set again. Diagnostic only; never stalls the data.
+   * - ``[1]``
+     - ``local_lpbk_avail``
+     - 0 = not available, 1 = available
+     - Read only. Local loopback built into this gateware (build option; on by default for LimeSDR XTRX only).
+   * - ``[0]``
+     - ``local_lpbk_en``
+     - 0 = disabled, 1 = enabled
+     - FPGA internal pre-IO TX-to-RX local loopback enable (bypasses external LMS7002M IO buffers via CDC FIFO). Reads back the effective enable: 0 when the loopback is not built (local_lpbk_avail = 0).

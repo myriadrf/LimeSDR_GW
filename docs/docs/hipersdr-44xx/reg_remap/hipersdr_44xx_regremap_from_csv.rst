@@ -25,7 +25,7 @@ Quick Navigation
    * - :ref:`PERIPHCFG <hipersdr_44xx_regmap_periphcfg>`
      - ``0x00C0`` - ``0x00D3``
      - GPIO and peripheral routing/enable controls
-   * - :ref:`txpath_cfg <hipersdr_44xx_regmap_txpath_cfg>`
+   * - :ref:`TXPATHCFG <hipersdr_44xx_regmap_txpathcfg>`
      - ``0x0200`` - ``0x021F``
      - TX path configuration and stream-start buffering controls
    * - :ref:`MEMCFG <hipersdr_44xx_regmap_memcfg>`
@@ -392,12 +392,12 @@ PERIPHCFG Registers (``0x00C0`` - ``0x00D3``)
      - \-
      - Reserved.
 
-.. _hipersdr_44xx_regmap_txpath_cfg:
+.. _hipersdr_44xx_regmap_txpathcfg:
 
-txpath_cfg Registers (``0x0200`` - ``0x021F``)
-----------------------------------------------
+TXPATHCFG Registers (``0x0200`` - ``0x021F``)
+---------------------------------------------
 
-.. list-table:: txpath_cfg registers
+.. list-table:: TXPATHCFG registers
    :header-rows: 1
    :widths: 10 12 20 58
 
@@ -413,7 +413,15 @@ txpath_cfg Registers (``0x0200`` - ``0x021F``)
      - ``0x0000``
      - ``payload_buff_cnt``
      - Payload FIFO words (128-bit) to buffer before starting sync_dis output (0 = disabled). Clamped to TX payload buffer size; output also starts once the TX buffer cannot accept more data.
-   * - :ref:`0x0202 <hipersdr_44xx_regmap_txpath_cfg>` - :ref:`0x021F <hipersdr_44xx_regmap_txpath_cfg>`
+   * - :ref:`0x0202 <hipersdr_44xx_regmap_txpathcfg>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+   * - :ref:`0x0203 <hipersdr_44xx_regmap_txpathcfg>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+   * - :ref:`0x0204 <hipersdr_44xx_regmap_txpathcfg>` - :ref:`0x021F <hipersdr_44xx_regmap_txpathcfg>`
      - ``0x0000``
      - \-
      - Reserved.
@@ -437,7 +445,7 @@ MEMCFG Registers (``0xFFE0`` - ``0xFFFF``)
      - All MEMCFG addresses in this documented range are reserved.
 
 Register Bitfield Reference
--------------------
+---------------------------
 
 Bit fields below are shown from MSB to LSB where applicable.
 

@@ -11,3 +11,4 @@ TSTCFG,0x007E,,0x0000,reserved,Reserved,upsert
 PERIPHCFG,0x00C0,,0x0000,reserved,Reserved,upsert
 PERIPHCFG,0x00C4,,0x0000,reserved,Reserved,upsert
 PERIPHCFG,0x00C6,,0x0000,reserved,Reserved,upsert
+TXPATHCFG,0x0203,,0x0000,reserved,Reserved.,upsert
