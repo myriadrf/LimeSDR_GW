@@ -116,6 +116,15 @@ typedef enum
     AUTO_PH_MMCM_CFG_TIMEOUT
 } AutoPH_MMCM_CFG_Status;
 
+// Widest passing window found by AutoPH_MMCM_CFG, in phase steps (1/8 VCO period).
+// max can exceed the C1 period when the window wraps through phase 0.
+typedef struct
+{
+    uint8_t valid;
+    uint16_t min;
+    uint16_t max;
+} AutoPH_Window;
+
 uint16_t Read_MMCM_DRP(PLL_ADDRS *addresses, uint16_t Addr);
 
 void Write_MMCM_DRP(PLL_ADDRS *addresses, uint16_t Addr, uint16_t Val);
@@ -131,7 +140,43 @@ void Update_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses);
 
 // centre_offset_decideg: shift from the centre of the widest passing window, in tenths of a
 // degree of the searched clock; clamped to a quarter of the window width.
-int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SMPL_CMP_ADDRS *smpl_cmp_addrs,
-                    int16_t centre_offset_decideg);
+// window (may be NULL): set to the widest passing window when one is found.
+int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses,
+                    CLK_CTRL_ADDRS *ctrl_addresses,
+                    SMPL_CMP_ADDRS *smpl_cmp_addrs,
+                    int16_t centre_offset_decideg,
+                    AutoPH_Window *window);
+
+// Current phase of an MMCM output, read from its DRP clock registers, in phase steps
+// (1/8 VCO period) from 0 to *period - 1. *period = 8 x output divider.
+uint16_t Get_MMCM_CLKOUT_Phase(PLL_ADDRS *addresses, uint16_t clkreg1_adr, uint16_t clkreg2_adr, uint16_t *period);
+
+// PLL phase readback, LMS64C PLLCFG_EXT registers 0x0240..0x0244 (TX) and 0x0248..0x024C (RX).
+#    define PLL_PHASE_RB_NUM_PLLS 2
+#    define PLL_PHASE_RB_TX       0 // pll_ind of the TX PLL
+#    define PLL_PHASE_RB_RX       1 // pll_ind of the RX PLL
+
+// Status flags, bits [7:0] of status register (+0)
+#    define PLL_PHASE_RB_PHASE_VALID    (1u << 0)
+#    define PLL_PHASE_RB_AUTO_MODE      (1u << 1)
+#    define PLL_PHASE_RB_RESULT_FAILED  (1u << 2)
+#    define PLL_PHASE_RB_RESULT_TIMEOUT (2u << 2)
+#    define PLL_PHASE_RB_WINDOW_VALID   (1u << 4)
+
+typedef struct
+{
+    uint16_t status;  // +0: [0] phase_valid, [1] auto_mode, [3:2] result, [4] window_valid, [15:8] update_count
+    uint16_t phase;   // +1: C1 phase in PLL phase steps (1/8 VCO period), 0 .. period - 1
+    uint16_t period;  // +2: phase steps per C1 output period (8 x C1 divider)
+    uint16_t win_min; // +3: first passing point of the widest passing window, in phase steps
+    uint16_t win_max; // +4: last passing point; exceeds period - 1 when the window wraps through 0
+} pll_phase_rb_t;
+
+extern pll_phase_rb_t pll_phase_rb[PLL_PHASE_RB_NUM_PLLS];
+
+// Store a new record for pll_ind (out-of-range pll_ind is ignored). flags: PLL_PHASE_RB_* above;
+// update_count is incremented here. Pass 0 for values the flags mark as not valid.
+void pll_phase_rb_set(
+    uint8_t pll_ind, uint8_t flags, uint16_t phase, uint16_t period, uint16_t win_min, uint16_t win_max);
 
 #endif // ED_LIMESDR_XTRX_LITEX_GW_XIL_CLK_DRP_H

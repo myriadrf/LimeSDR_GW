@@ -4,7 +4,6 @@
 
 #include "regremap.h"
 
-
 // To read and re-map old LMS64C protocol style SPI registers to Litex CSRs
 bool readCSR(uint8_t *address, uint8_t *regdata_array)
 {
@@ -230,6 +229,37 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
         break;
     case 0x203:
         value = limetop_fpgacfg_local_lpbk_status_read() & 0xFFFF;
+        break;
+    // PLLCFG_EXT: PLL phase readback (read only), kept by the firmware (Xil_clk_drp.h)
+    case 0x240:
+        value = pll_phase_rb[PLL_PHASE_RB_TX].status;
+        break;
+    case 0x241:
+        value = pll_phase_rb[PLL_PHASE_RB_TX].phase;
+        break;
+    case 0x242:
+        value = pll_phase_rb[PLL_PHASE_RB_TX].period;
+        break;
+    case 0x243:
+        value = pll_phase_rb[PLL_PHASE_RB_TX].win_min;
+        break;
+    case 0x244:
+        value = pll_phase_rb[PLL_PHASE_RB_TX].win_max;
+        break;
+    case 0x248:
+        value = pll_phase_rb[PLL_PHASE_RB_RX].status;
+        break;
+    case 0x249:
+        value = pll_phase_rb[PLL_PHASE_RB_RX].phase;
+        break;
+    case 0x24A:
+        value = pll_phase_rb[PLL_PHASE_RB_RX].period;
+        break;
+    case 0x24B:
+        value = pll_phase_rb[PLL_PHASE_RB_RX].win_min;
+        break;
+    case 0x24C:
+        value = pll_phase_rb[PLL_PHASE_RB_RX].win_max;
         break;
     case 0x280:
 #ifdef TIMESOURCE_PRESENT

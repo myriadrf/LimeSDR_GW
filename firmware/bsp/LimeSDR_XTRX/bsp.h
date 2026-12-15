@@ -52,6 +52,9 @@ extern uint16_t g_bsp_hw_ver;
 // Shift the chosen RX phase earlier by this amount (tenths of a degree of the C1 clock).
 #define AUTOPH_RX_OFFSET_DECIDEG (-135)
 
+// PLL phase readback at LMS64C 0x0240..0x024C (drivers/Xil_clk_drp.h).
+#define BSP_PLL_PHASE_READBACK
+
 /* I2C Addresses */
 #define BSP_I2C_DAC_ADDR    0x4C
 #define BSP_I2C_TEMP_SENSOR_ADDR  0x4B

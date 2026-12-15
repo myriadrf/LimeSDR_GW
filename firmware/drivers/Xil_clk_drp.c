@@ -176,8 +176,12 @@ void SetMMCM_CLKREG(PLL_ADDRS *addresses, uint8_t DIVIDE, uint32_t PHASE, uint16
     Write_MMCM_DRP(addresses, clkreg2_adr, reg_val_2);
 }
 
-int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SMPL_CMP_ADDRS *smpl_cmp_addrs,
-                    int16_t centre_offset_decideg) {
+int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses,
+                    CLK_CTRL_ADDRS *ctrl_addresses,
+                    SMPL_CMP_ADDRS *smpl_cmp_addrs,
+                    int16_t centre_offset_decideg,
+                    AutoPH_Window *window)
+{
     uint8_t phase_mux;
     uint8_t delay_time;
     uint16_t PhaseMin = 0;
@@ -196,6 +200,10 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
     const uint32_t lock_timeout_limit = 10000;
     const uint32_t cmp_reset_timeout_limit = 10000;
     const uint32_t cmp_done_timeout_limit = 100000;
+
+    if (window != NULL) {
+        window->valid = 0;
+    }
 
     // Read divider counter values
     uint16_t divider = csr_read_simple(ctrl_addresses->c1_div_cnt);
@@ -335,18 +343,18 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
     if (centre_offset_decideg != 0) {
         // Per-board shift from the window centre, converted to phase steps (max_phase steps = 360 deg)
         // and kept within the middle half of the window found.
-        int32_t window = (int32_t)PhaseMaxBest - (int32_t)PhaseMinBest;
-        int32_t offset = ((int32_t)centre_offset_decideg * (int32_t)max_phase) / 3600;
-        if (offset > window / 4) {
-            offset = window / 4;
-        } else if (offset < -(window / 4)) {
-            offset = -(window / 4);
+        int32_t win_width = (int32_t)PhaseMaxBest - (int32_t)PhaseMinBest;
+        int32_t offset    = ((int32_t)centre_offset_decideg * (int32_t)max_phase) / 3600;
+        if (offset > win_width / 4) {
+            offset = win_width / 4;
+        } else if (offset < -(win_width / 4)) {
+            offset = -(win_width / 4);
         }
         centre += offset;
     }
     PhaseMiddle = (uint16_t)((centre + max_phase) % max_phase);
-    phase_mux = (PhaseMiddle & 0x7);
-    delay_time = PhaseMiddle >> 3;
+    phase_mux   = (PhaseMiddle & 0x7);
+    delay_time  = PhaseMiddle >> 3;
 
     csr_write_simple(1, pll_addresses->reset);
     Write_MMCM_DRP(pll_addresses, PowerReg_7Series, 0xffff);
@@ -363,5 +371,42 @@ int AutoPH_MMCM_CFG(PLL_ADDRS *pll_addresses, CLK_CTRL_ADDRS *ctrl_addresses, SM
         }
     }
 
+    if (window != NULL) {
+        window->valid = 1;
+        window->min   = PhaseMinBest;
+        window->max   = PhaseMaxBest;
+    }
+
     return AUTO_PH_MMCM_CFG_SUCCESS;
+}
+
+uint16_t Get_MMCM_CLKOUT_Phase(PLL_ADDRS *addresses, uint16_t clkreg1_adr, uint16_t clkreg2_adr, uint16_t *period)
+{
+    uint16_t reg1 = Read_MMCM_DRP(addresses, clkreg1_adr);
+    uint16_t reg2 = Read_MMCM_DRP(addresses, clkreg2_adr);
+
+    // ClkReg1: [15:13] PHASE_MUX, [11:6] HIGH_TIME, [5:0] LOW_TIME
+    // ClkReg2: [6] NO_COUNT, [5:0] DELAY_TIME (whole VCO periods)
+    uint16_t divider = ((reg2 >> 6) & 0x1) ? 1 : ((reg1 >> 6) & 0x3F) + (reg1 & 0x3F);
+    uint16_t phase   = ((reg2 & 0x3F) << 3) | ((reg1 >> 13) & 0x7);
+
+    *period = divider * 8;
+    return (*period > 0) ? (phase % *period) : 0;
+}
+
+pll_phase_rb_t pll_phase_rb[PLL_PHASE_RB_NUM_PLLS];
+
+void pll_phase_rb_set(
+    uint8_t pll_ind, uint8_t flags, uint16_t phase, uint16_t period, uint16_t win_min, uint16_t win_max)
+{
+    if (pll_ind >= PLL_PHASE_RB_NUM_PLLS) {
+        return;
+    }
+
+    pll_phase_rb_t *rb = &pll_phase_rb[pll_ind];
+    rb->status         = ((rb->status + 0x100) & 0xFF00) | flags;
+    rb->phase          = phase;
+    rb->period         = period;
+    rb->win_min        = win_min;
+    rb->win_max        = win_max;
 }

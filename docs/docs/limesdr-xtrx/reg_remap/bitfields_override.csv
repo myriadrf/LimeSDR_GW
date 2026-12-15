@@ -38,3 +38,23 @@ address,title,access,default,field,msb,lsb,values,description,op
 0x028A,tx_time_mon_day_hrs,R,0x0000,hrs,4,0,,TX stream start time hours,upsert
 0x028B,tx_time_yrs,R,0x0000,Reserved,15,12,,,delete
 0x028B,tx_time_yrs,R,0x0000,yrs,11,0,,TX stream start time years,upsert
+0x0240,tx_phase_status,R,0x0000,update_count,15,8,,"Incremented on every update of this register block, wraps at 255. Read it before and after the other registers to detect an update in between.",upsert
+0x0240,tx_phase_status,R,0x0000,Reserved,7,5,,,upsert
+0x0240,tx_phase_status,R,0x0000,window_valid,4,4,"0 = invalid, 1 = valid","1 when the last phase configuration was a successful automatic search: 0x0243 and 0x0244 hold the window it found.",upsert
+0x0240,tx_phase_status,R,0x0000,result,3,2,"0 = success, 1 = no passing window, 2 = timeout",Result of the last phase configuration.,upsert
+0x0240,tx_phase_status,R,0x0000,auto_mode,1,1,"0 = manual, 1 = automatic search",Mode of the last phase configuration.,upsert
+0x0240,tx_phase_status,R,0x0000,phase_valid,0,0,"0 = invalid, 1 = valid","0x0241 and 0x0242 hold the current C1 phase. 0 until the first phase configuration after power-up, and after a phase configuration that timed out; 0x0241 and 0x0242 then read 0.",upsert
+0x0241,tx_phase,R,0x0000,phase,15,0,,"Current C1 phase in PLL phase steps (1/8 VCO period), 0 to period - 1. Phase in degrees = phase x 360 / period. XTRX: read from the MMCM after every phase configuration.",upsert
+0x0242,tx_phase_period,R,0x0000,period,15,0,,"Phase steps per C1 output period: 8 x C1 divider.",upsert
+0x0243,tx_phase_win_min,R,0x0000,win_min,15,0,,"First passing point of the widest passing window found by the last automatic phase search, in phase steps. Valid when window_valid = 1.",upsert
+0x0244,tx_phase_win_max,R,0x0000,win_max,15,0,,"Last passing point of that window, in phase steps. Exceeds the period when the window wraps through phase 0; take it modulo period. Valid when window_valid = 1.",upsert
+0x0248,rx_phase_status,R,0x0000,update_count,15,8,,"Incremented on every update of this register block, wraps at 255. Read it before and after the other registers to detect an update in between.",upsert
+0x0248,rx_phase_status,R,0x0000,Reserved,7,5,,,upsert
+0x0248,rx_phase_status,R,0x0000,window_valid,4,4,"0 = invalid, 1 = valid","1 when the last phase configuration was a successful automatic search: 0x024B and 0x024C hold the window it found.",upsert
+0x0248,rx_phase_status,R,0x0000,result,3,2,"0 = success, 1 = no passing window, 2 = timeout",Result of the last phase configuration.,upsert
+0x0248,rx_phase_status,R,0x0000,auto_mode,1,1,"0 = manual, 1 = automatic search",Mode of the last phase configuration.,upsert
+0x0248,rx_phase_status,R,0x0000,phase_valid,0,0,"0 = invalid, 1 = valid","0x0249 and 0x024A hold the current C1 phase. 0 until the first phase configuration after power-up, and after a phase configuration that timed out; 0x0249 and 0x024A then read 0.",upsert
+0x0249,rx_phase,R,0x0000,phase,15,0,,"Current C1 phase in PLL phase steps (1/8 VCO period), 0 to period - 1. Phase in degrees = phase x 360 / period. XTRX: read from the MMCM after every phase configuration. After an RX search it includes the firmware offset of -13.5 deg from the window centre.",upsert
+0x024A,rx_phase_period,R,0x0000,period,15,0,,"Phase steps per C1 output period: 8 x C1 divider.",upsert
+0x024B,rx_phase_win_min,R,0x0000,win_min,15,0,,"First passing point of the widest passing window found by the last automatic phase search, in phase steps. Valid when window_valid = 1.",upsert
+0x024C,rx_phase_win_max,R,0x0000,win_max,15,0,,"Last passing point of that window, in phase steps. Exceeds the period when the window wraps through phase 0; take it modulo period. Valid when window_valid = 1.",upsert

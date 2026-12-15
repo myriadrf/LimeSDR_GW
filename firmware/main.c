@@ -817,16 +817,49 @@ int main(void)
                     pll_addrs_pointer = &pll1_rx_addrs;
                 }
                 // CHECK PHASE MODE
+                AutoPH_Window window = {0};
                 if (phcfgmode == 1) {
                     // Automatic phase search
-                    rez = AutoPH_MMCM_CFG(pll_addrs_pointer, &clk_ctrl_addrs, &smpl_cmp_addrs,
-                                          (pll_ind == 1) ? AUTOPH_RX_OFFSET_DECIDEG : 0);
+                    rez = AutoPH_MMCM_CFG(pll_addrs_pointer,
+                                          &clk_ctrl_addrs,
+                                          &smpl_cmp_addrs,
+                                          (pll_ind == 1) ? AUTOPH_RX_OFFSET_DECIDEG : 0,
+                                          &window);
                 } else {
                     // Manual phase set
                     Update_MMCM_CFG(pll_addrs_pointer, &clk_ctrl_addrs);
                     // There is no fail condition for manual phase yet
                     rez = AUTO_PH_MMCM_CFG_SUCCESS;
                 }
+#    ifdef BSP_PLL_PHASE_READBACK
+                // Record the C1 phase the MMCM now has, and the search window, for LMS64C 0x0240..
+                if (pll_ind < PLL_PHASE_RB_NUM_PLLS) {
+                    uint16_t period = 0;
+                    uint16_t phase =
+                        Get_MMCM_CLKOUT_Phase(pll_addrs_pointer, ClkReg1_CLKOUT1, ClkReg2_CLKOUT1, &period);
+                    uint8_t flags = 0;
+                    if (period > 0 && rez != AUTO_PH_MMCM_CFG_TIMEOUT) {
+                        flags |= PLL_PHASE_RB_PHASE_VALID;
+                    }
+                    if (phcfgmode == 1) {
+                        flags |= PLL_PHASE_RB_AUTO_MODE;
+                    }
+                    if (rez == AUTO_PH_MMCM_CFG_FAILURE) {
+                        flags |= PLL_PHASE_RB_RESULT_FAILED;
+                    } else if (rez == AUTO_PH_MMCM_CFG_TIMEOUT) {
+                        flags |= PLL_PHASE_RB_RESULT_TIMEOUT;
+                    }
+                    if (window.valid) {
+                        flags |= PLL_PHASE_RB_WINDOW_VALID;
+                    }
+                    pll_phase_rb_set(pll_ind,
+                                     flags,
+                                     (flags & PLL_PHASE_RB_PHASE_VALID) ? phase : 0,
+                                     (flags & PLL_PHASE_RB_PHASE_VALID) ? period : 0,
+                                     window.valid ? window.min : 0,
+                                     window.valid ? window.max : 0);
+                }
+#    endif
 
                 if (rez == AUTO_PH_MMCM_CFG_SUCCESS) {
                     csr_write_simple(1, clk_ctrl_addrs.pllcfg_done);
