@@ -101,4 +101,5 @@ TXPATHCFG,0x0201,,0x0000,payload_buff_cnt,"Payload FIFO words (128-bit) to buffe
 TXPATHCFG,0x0202,,0x0000,reserved,Reserved.,
 TXPATHCFG,0x0203,,0x0000,local_lpbk,"FPGA internal pre-IO TX-to-RX local loopback control.",
 TXPATHCFG,0x0204,0x021F,0x0000,reserved,Reserved.,
+RXPATHCFG,0x0220,0x023F,0x0000,reserved,Reserved.,
 MEMCFG,0xFFE0,0xFFFF,0x0000,reserved,All MEMCFG addresses in this documented range are reserved.,

@@ -28,6 +28,12 @@ Quick Navigation
    * - :ref:`TXPATHCFG <ssdr_rev2_regmap_txpathcfg>`
      - ``0x0200`` - ``0x021F``
      - TX path configuration and stream-start buffering controls
+   * - :ref:`RXPATHCFG <ssdr_rev2_regmap_rxpathcfg>`
+     - ``0x0220`` - ``0x023F``
+     - RX path configuration
+   * - :ref:`PLLCFG_EXT <ssdr_rev2_regmap_pllcfg_ext>`
+     - ``0x0240`` - ``0x025F``
+     - Extended PLL configuration register
    * - :ref:`TIMECFG <ssdr_rev2_regmap_timecfg>`
      - ``0x0280`` - ``0x029F``
      - GNSS time information and related
@@ -428,6 +434,31 @@ TXPATHCFG Registers (``0x0200`` - ``0x021F``)
      - ``0x0000``
      - \-
      - Reserved.
+
+.. _ssdr_rev2_regmap_rxpathcfg:
+
+RXPATHCFG Registers (``0x0220`` - ``0x023F``)
+---------------------------------------------
+
+.. list-table:: RXPATHCFG registers
+   :header-rows: 1
+   :widths: 10 12 20 58
+
+   * - Address
+     - Default
+     - Name
+     - Description
+   * - :ref:`0x0220 <ssdr_rev2_regmap_rxpathcfg>` - :ref:`0x023F <ssdr_rev2_regmap_rxpathcfg>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+
+.. _ssdr_rev2_regmap_pllcfg_ext:
+
+PLLCFG_EXT Registers (``0x0240`` - ``0x025F``)
+----------------------------------------------
+
+No registers are defined in this range for this board.
 
 .. _ssdr_rev2_regmap_timecfg:
 

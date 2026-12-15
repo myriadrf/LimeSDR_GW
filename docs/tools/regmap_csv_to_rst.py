@@ -263,6 +263,11 @@ def render(
         out.append(sec)
         out.append(underline(sec, "-"))
         out.append("")
+        regs_for_mod = mod_regs.get(m.module, [])
+        if not regs_for_mod:
+            out.append("No registers are defined in this range for this board.")
+            out.append("")
+            continue
         out.append(f".. list-table:: {m.module} registers")
         out.append("   :header-rows: 1")
         out.append("   :widths: 10 12 20 58")
@@ -271,7 +276,7 @@ def render(
         out.append("     - Default")
         out.append("     - Name")
         out.append("     - Description")
-        for r in mod_regs.get(m.module, []):
+        for r in regs_for_mod:
             module_anchor = f"{label_prefix}_regmap_{r.module.lower()}"
             if r.address == r.address_end:
                 if r.address in bf_by_addr and r.address not in reserved_addresses:

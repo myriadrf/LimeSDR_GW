@@ -28,6 +28,12 @@ Quick Navigation
    * - :ref:`TXPATHCFG <hipersdr_44xx_regmap_txpathcfg>`
      - ``0x0200`` - ``0x021F``
      - TX path configuration and stream-start buffering controls
+   * - :ref:`RXPATHCFG <hipersdr_44xx_regmap_rxpathcfg>`
+     - ``0x0220`` - ``0x023F``
+     - RX path configuration
+   * - :ref:`PLLCFG_EXT <hipersdr_44xx_regmap_pllcfg_ext>`
+     - ``0x0240`` - ``0x025F``
+     - Extended PLL configuration register
    * - :ref:`MEMCFG <hipersdr_44xx_regmap_memcfg>`
      - ``0xFFE0`` - ``0xFFFF``
      - Reserved memory-mapped window
@@ -425,6 +431,31 @@ TXPATHCFG Registers (``0x0200`` - ``0x021F``)
      - ``0x0000``
      - \-
      - Reserved.
+
+.. _hipersdr_44xx_regmap_rxpathcfg:
+
+RXPATHCFG Registers (``0x0220`` - ``0x023F``)
+---------------------------------------------
+
+.. list-table:: RXPATHCFG registers
+   :header-rows: 1
+   :widths: 10 12 20 58
+
+   * - Address
+     - Default
+     - Name
+     - Description
+   * - :ref:`0x0220 <hipersdr_44xx_regmap_rxpathcfg>` - :ref:`0x023F <hipersdr_44xx_regmap_rxpathcfg>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+
+.. _hipersdr_44xx_regmap_pllcfg_ext:
+
+PLLCFG_EXT Registers (``0x0240`` - ``0x025F``)
+----------------------------------------------
+
+No registers are defined in this range for this board.
 
 .. _hipersdr_44xx_regmap_memcfg:
 
