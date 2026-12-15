@@ -41,57 +41,81 @@ Register Listing for LIMETOP
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
 | :ref:`LIMETOP_FPGACFG_SYNC_PULSE_PERIOD <LIMETOP_FPGACFG_SYNC_PULSE_PERIOD>`                                                 | :ref:`0xf0002040 <LIMETOP_FPGACFG_SYNC_PULSE_PERIOD>`                         |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE <LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE>`                         | :ref:`0xf0002044 <LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE>`             |
+| :ref:`LIMETOP_FPGACFG_LOCAL_LPBK <LIMETOP_FPGACFG_LOCAL_LPBK>`                                                               | :ref:`0xf0002044 <LIMETOP_FPGACFG_LOCAL_LPBK>`                                |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE <LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE>`                         | :ref:`0xf0002048 <LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE>`             |
+| :ref:`LIMETOP_FPGACFG_LOCAL_LPBK_STATUS <LIMETOP_FPGACFG_LOCAL_LPBK_STATUS>`                                                 | :ref:`0xf0002048 <LIMETOP_FPGACFG_LOCAL_LPBK_STATUS>`                         |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE <LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE>`                           | :ref:`0xf000204c <LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE>`              |
+| :ref:`LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE <LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE>`                         | :ref:`0xf000204c <LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE>`             |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL <LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL>`                                                   | :ref:`0xf0002050 <LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL>`                          |
+| :ref:`LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE <LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE>`                         | :ref:`0xf0002050 <LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE>`             |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS1 <LIMETOP_LMS7002_TOP_LMS1>`                                                                   | :ref:`0xf0002054 <LIMETOP_LMS7002_TOP_LMS1>`                                  |
+| :ref:`LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE <LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE>`                           | :ref:`0xf0002054 <LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE>`              |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL>`       | :ref:`0xf0002058 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL>`    |
+| :ref:`LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL <LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL>`                                                   | :ref:`0xf0002058 <LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL>`                          |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE>`                 | :ref:`0xf000205c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE>`         |
+| :ref:`LIMETOP_LMS7002_TOP_LMS1 <LIMETOP_LMS7002_TOP_LMS1>`                                                                   | :ref:`0xf000205c <LIMETOP_LMS7002_TOP_LMS1>`                                  |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS>`             | :ref:`0xf0002060 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL>`       | :ref:`0xf0002060 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL>`    |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK>`                 | :ref:`0xf0002064 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK>`         |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE>`                 | :ref:`0xf0002064 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE>`         |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL>`                 | :ref:`0xf0002068 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL>`         |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS>`             | :ref:`0xf0002068 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE>`               | :ref:`0xf000206c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE>`        |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK>`                 | :ref:`0xf000206c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK>`         |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV>`             | :ref:`0xf0002070 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL>`                 | :ref:`0xf0002070 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL>`         |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL>`           | :ref:`0xf0002074 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL>`      |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE>`               | :ref:`0xf0002074 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE>`        |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL>`             | :ref:`0xf0002078 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV>`             | :ref:`0xf0002078 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT>`                       | :ref:`0xf000207c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT>`            |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL>`           | :ref:`0xf000207c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL>`      |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT>`                       | :ref:`0xf0002080 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT>`            |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL>`             | :ref:`0xf0002080 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT>`             | :ref:`0xf0002084 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT>`                       | :ref:`0xf0002084 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT>`            |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT>`             | :ref:`0xf0002088 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT>`                       | :ref:`0xf0002088 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT>`            |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT>`             | :ref:`0xf000208c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT>`             | :ref:`0xf000208c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT>`             | :ref:`0xf0002090 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT>`             | :ref:`0xf0002090 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT>`             | :ref:`0xf0002094 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT>`       |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT>`             | :ref:`0xf0002094 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS>` | :ref:`0xf0002098 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS>` |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT>`             | :ref:`0xf0002098 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP>`   | :ref:`0xf000209c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP>`  |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT>`             | :ref:`0xf000209c <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT>`       |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT <LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT>`                                         | :ref:`0xf00020a0 <LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT>`                     |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS>` | :ref:`0xf00020a0 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS>` |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT <LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT>`                                 | :ref:`0xf00020a4 <LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT>`                 |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP>`   | :ref:`0xf00020a4 <LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP>`  |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
-| :ref:`LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE <LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE>`                                                 | :ref:`0xf00020a8 <LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE>`                         |
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_STATUS <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_STATUS>`             | :ref:`0xf00020a8 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_STATUS>`       |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PHASE <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PHASE>`               | :ref:`0xf00020ac <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PHASE>`        |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PERIOD <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PERIOD>`             | :ref:`0xf00020b0 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PERIOD>`       |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MIN <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MIN>`           | :ref:`0xf00020b4 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MIN>`      |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MAX <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MAX>`           | :ref:`0xf00020b8 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MAX>`      |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_STATUS <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_STATUS>`             | :ref:`0xf00020bc <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_STATUS>`       |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PHASE <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PHASE>`               | :ref:`0xf00020c0 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PHASE>`        |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PERIOD <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PERIOD>`             | :ref:`0xf00020c4 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PERIOD>`       |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MIN <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MIN>`           | :ref:`0xf00020c8 <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MIN>`      |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MAX <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MAX>`           | :ref:`0xf00020cc <LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MAX>`      |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT <LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT>`                                         | :ref:`0xf00020d0 <LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT>`                     |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT <LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT>`                                 | :ref:`0xf00020d4 <LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT>`                 |
++------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
+| :ref:`LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE <LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE>`                                                 | :ref:`0xf00020d8 <LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE>`                         |
 +------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------+
 
 LIMETOP_FPGACFG_BOARD_ID
@@ -441,10 +465,69 @@ LIMETOP_FPGACFG_SYNC_PULSE_PERIOD
         }
 
 
+LIMETOP_FPGACFG_LOCAL_LPBK
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0x44 = 0xf0002044`
+
+
+    .. wavedrom::
+        :caption: LIMETOP_FPGACFG_LOCAL_LPBK
+
+        {
+            "reg": [
+                {"name": "en",  "bits": 1},
+                {"bits": 31}
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 4 }, "options": {"hspace": 400, "bits": 32, "lanes": 4}
+        }
+
+
++-------+------+--------------------------------------------------------------------------------+
+| Field | Name | Description                                                                    |
++=======+======+================================================================================+
+| [0]   | EN   | FPGA internal pre-IO TX-to-RX local loopback enable. 0: Disabled (normal       |
+|       |      | external LMS7002M IO), 1: Enabled (TX DIQ looped back to RX DIQ via CDC FIFO). |
+|       |      | No effect when the loopback is not built (local_lpbk_status.avail = 0).        |
++-------+------+--------------------------------------------------------------------------------+
+
+LIMETOP_FPGACFG_LOCAL_LPBK_STATUS
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0x48 = 0xf0002048`
+
+
+    .. wavedrom::
+        :caption: LIMETOP_FPGACFG_LOCAL_LPBK_STATUS
+
+        {
+            "reg": [
+                {"name": "en",  "bits": 1},
+                {"name": "avail",  "bits": 1},
+                {"name": "ovf",  "bits": 1},
+                {"name": "unf",  "bits": 1},
+                {"bits": 28}
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 4 }, "options": {"hspace": 400, "bits": 32, "lanes": 4}
+        }
+
+
++-------+-------+---------------------------------------------------------------------------------+
+| Field | Name  | Description                                                                     |
++=======+=======+=================================================================================+
+| [0]   | EN    | Effective local loopback enable: local_lpbk.en AND avail.                       |
++-------+-------+---------------------------------------------------------------------------------+
+| [1]   | AVAIL | Local loopback built into this gateware. 0: Not available, 1: Available.        |
++-------+-------+---------------------------------------------------------------------------------+
+| [2]   | OVF   | Sticky: a TX DIQ word was lost because the loopback CDC FIFO looked full while  |
+|       |       | RX was reading. Cleared when the loopback is enabled again.                     |
++-------+-------+---------------------------------------------------------------------------------+
+| [3]   | UNF   | Sticky: an RX DIQ word was read while the loopback CDC FIFO looked empty (stale |
+|       |       | word). Cleared when the loopback is enabled again.                              |
++-------+-------+---------------------------------------------------------------------------------+
+
 LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x44 = 0xf0002044`
+`Address: 0xf0002000 + 0x4c = 0xf000204c`
 
     RX stream start mode
 
@@ -480,7 +563,7 @@ LIMETOP_STREAM_START_CONTROLLER_RX_DELAY_MODE
 LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x48 = 0xf0002048`
+`Address: 0xf0002000 + 0x50 = 0xf0002050`
 
     TX stream start mode
 
@@ -516,7 +599,7 @@ LIMETOP_STREAM_START_CONTROLLER_TX_DELAY_MODE
 LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x4c = 0xf000204c`
+`Address: 0xf0002000 + 0x54 = 0xf0002054`
 
     TX/RX stream start synchronization mode
 
@@ -548,7 +631,7 @@ LIMETOP_STREAM_START_CONTROLLER_TX_SYNC_MODE
 LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x50 = 0xf0002050`
+`Address: 0xf0002000 + 0x58 = 0xf0002058`
 
     TXIQ MUX selection, 0 - TX, 1 - WFM
 
@@ -566,7 +649,7 @@ LIMETOP_LMS7002_TOP_TXIQ_MUX_SEL
 LIMETOP_LMS7002_TOP_LMS1
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x54 = 0xf0002054`
+`Address: 0xf0002000 + 0x5c = 0xf000205c`
 
 
     .. wavedrom::
@@ -604,7 +687,7 @@ LIMETOP_LMS7002_TOP_LMS1
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x58 = 0xf0002058`
+`Address: 0xf0002000 + 0x60 = 0xf0002060`
 
     Direct clock control (LMS64C 0x0005)
 
@@ -631,7 +714,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_DRCT_CLK_CTRL
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x5c = 0xf000205c`
+`Address: 0xf0002000 + 0x64 = 0xf0002064`
 
     Clock output 1 phase offset, in degrees (LMS64C 0x0020)
 
@@ -649,7 +732,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_PHASE
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x60 = 0xf0002060`
+`Address: 0xf0002000 + 0x68 = 0xf0002068`
 
     PLL and phase configuration status (LMS64C 0x0021)
 
@@ -686,7 +769,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_STATUS
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x64 = 0xf0002064`
+`Address: 0xf0002000 + 0x6c = 0xf000206c`
 
     PLL lock status array: 0: Not locked, 1: Locked (LMS64C 0x0022)
 
@@ -704,7 +787,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_LOCK
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x68 = 0xf0002068`
+`Address: 0xf0002000 + 0x70 = 0xf0002070`
 
     PLL and phase configuration control (LMS64C 0x0023)
 
@@ -746,7 +829,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_CTRL
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x6c = 0xf000206c`
+`Address: 0xf0002000 + 0x74 = 0xf0002074`
 
     Counter phase value (LMS64C 0x0024)
 
@@ -764,7 +847,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_CNT_PHASE
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x70 = 0xf0002070`
+`Address: 0xf0002000 + 0x78 = 0xf0002078`
 
     PLL VCO divider control (LMS64C 0x0025)
 
@@ -789,7 +872,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_PLL_VCODIV
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x74 = 0xf0002074`
+`Address: 0xf0002000 + 0x7c = 0xf000207c`
 
     M and N counter divider control (LMS64C 0x0026)
 
@@ -822,7 +905,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_MN_DIV_CTRL
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x78 = 0xf0002078`
+`Address: 0xf0002000 + 0x80 = 0xf0002080`
 
     C0-C4 clock output divider control (LMS64C 0x0027)
 
@@ -873,7 +956,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C_DIV_CTRL
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x7c = 0xf000207c`
+`Address: 0xf0002000 + 0x84 = 0xf0002084`
 
     PLL N counter values (LMS64C 0x002A)
 
@@ -891,7 +974,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_N_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x80 = 0xf0002080`
+`Address: 0xf0002000 + 0x88 = 0xf0002088`
 
     PLL M counter values (LMS64C 0x002B)
 
@@ -909,7 +992,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_M_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x84 = 0xf0002084`
+`Address: 0xf0002000 + 0x8c = 0xf000208c`
 
     Clock output 0 divider counter values (LMS64C 0x002E)
 
@@ -927,7 +1010,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C0_DIV_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x88 = 0xf0002088`
+`Address: 0xf0002000 + 0x90 = 0xf0002090`
 
     Clock output 1 divider counter values (LMS64C 0x002F)
 
@@ -945,7 +1028,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C1_DIV_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x8c = 0xf000208c`
+`Address: 0xf0002000 + 0x94 = 0xf0002094`
 
     Clock output 2 divider counter values (LMS64C 0x0030)
 
@@ -963,7 +1046,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C2_DIV_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x90 = 0xf0002090`
+`Address: 0xf0002000 + 0x98 = 0xf0002098`
 
     Clock output 3 divider counter values (LMS64C 0x0031)
 
@@ -981,7 +1064,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C3_DIV_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x94 = 0xf0002094`
+`Address: 0xf0002000 + 0x9c = 0xf000209c`
 
     Clock output 4 divider counter values (LMS64C 0x0032)
 
@@ -999,7 +1082,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_C4_DIV_CNT
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x98 = 0xf0002098`
+`Address: 0xf0002000 + 0xa0 = 0xf00020a0`
 
     Number of samples to use during auto phase configuration (LMS64C 0x003E)
 
@@ -1017,7 +1100,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_SMPLS
 LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0x9c = 0xf000209c`
+`Address: 0xf0002000 + 0xa4 = 0xf00020a4`
 
     Phase configuration step size (LMS64C 0x003F)
 
@@ -1026,7 +1109,231 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP
 
         {
             "reg": [
-                {"name": "lms7002_top_lms7002_clk_clk_ctrl_auto_phcfg_step[15:0]", "attr": 'reset: 4098', "bits": 16},
+                {"name": "lms7002_top_lms7002_clk_clk_ctrl_auto_phcfg_step[15:0]", "attr": 'reset: 1', "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_STATUS
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xa8 = 0xf00020a8`
+
+    TX PLL [0] phase valid, [1] automatic search, [3:2] result (0 = success, 1 =
+    search failed), [4] window valid, [15:8] update count.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_STATUS
+
+        {
+            "reg": [
+                {"name": "phase_valid",  "bits": 1},
+                {"name": "auto_mode",  "bits": 1},
+                {"name": "result",  "bits": 2},
+                {"name": "window_valid",  "bits": 1},
+                {"bits": 3},
+                {"name": "update_count",  "bits": 8},
+                {"bits": 16}
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 4 }, "options": {"hspace": 400, "bits": 32, "lanes": 4}
+        }
+
+
++--------+--------------+---------------------------------------------------------------------------------+
+| Field  | Name         | Description                                                                     |
++========+==============+=================================================================================+
+| [0]    | PHASE_VALID  | 1 when phase and period are valid (a reconfiguration has been seen).            |
++--------+--------------+---------------------------------------------------------------------------------+
+| [1]    | AUTO_MODE    | 1 when the current C1 phase was set by an automatic search.                     |
++--------+--------------+---------------------------------------------------------------------------------+
+| [3:2]  | RESULT       | Result of the phase configuration that set the current C1 phase (0 = success, 1 |
+|        |              | = search failed).                                                               |
++--------+--------------+---------------------------------------------------------------------------------+
+| [4]    | WINDOW_VALID | 1 when win_min and win_max hold the window found by that search.                |
++--------+--------------+---------------------------------------------------------------------------------+
+| [15:8] | UPDATE_COUNT | Incremented on every event that sets or clears bits 4:1.                        |
++--------+--------------+---------------------------------------------------------------------------------+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PHASE
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xac = 0xf00020ac`
+
+    TX PLL C1 phase in PLL phase steps (1/8 VCO period), 0 .. period - 1.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PHASE
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_tx_phase[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PERIOD
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xb0 = 0xf00020b0`
+
+    TX PLL Phase steps per C1 period (8 x C1 division), 0 = unknown.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_PERIOD
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_tx_period[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MIN
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xb4 = 0xf00020b4`
+
+    TX PLL Search window first passing step, 0 .. period - 1.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MIN
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_tx_win_min[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MAX
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xb8 = 0xf00020b8`
+
+    TX PLL Search window last passing step (exceeds period - 1 when the window
+    wraps).
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_WIN_MAX
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_tx_win_max[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_STATUS
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xbc = 0xf00020bc`
+
+    RX PLL [0] phase valid, [1] automatic search, [3:2] result (0 = success, 1 =
+    search failed), [4] window valid, [15:8] update count.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_STATUS
+
+        {
+            "reg": [
+                {"name": "phase_valid",  "bits": 1},
+                {"name": "auto_mode",  "bits": 1},
+                {"name": "result",  "bits": 2},
+                {"name": "window_valid",  "bits": 1},
+                {"bits": 3},
+                {"name": "update_count",  "bits": 8},
+                {"bits": 16}
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 4 }, "options": {"hspace": 400, "bits": 32, "lanes": 4}
+        }
+
+
++--------+--------------+---------------------------------------------------------------------------------+
+| Field  | Name         | Description                                                                     |
++========+==============+=================================================================================+
+| [0]    | PHASE_VALID  | 1 when phase and period are valid (a reconfiguration has been seen).            |
++--------+--------------+---------------------------------------------------------------------------------+
+| [1]    | AUTO_MODE    | 1 when the current C1 phase was set by an automatic search.                     |
++--------+--------------+---------------------------------------------------------------------------------+
+| [3:2]  | RESULT       | Result of the phase configuration that set the current C1 phase (0 = success, 1 |
+|        |              | = search failed).                                                               |
++--------+--------------+---------------------------------------------------------------------------------+
+| [4]    | WINDOW_VALID | 1 when win_min and win_max hold the window found by that search.                |
++--------+--------------+---------------------------------------------------------------------------------+
+| [15:8] | UPDATE_COUNT | Incremented on every event that sets or clears bits 4:1.                        |
++--------+--------------+---------------------------------------------------------------------------------+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PHASE
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xc0 = 0xf00020c0`
+
+    RX PLL C1 phase in PLL phase steps (1/8 VCO period), 0 .. period - 1.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PHASE
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_rx_phase[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PERIOD
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xc4 = 0xf00020c4`
+
+    RX PLL Phase steps per C1 period (8 x C1 division), 0 = unknown.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_PERIOD
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_rx_period[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MIN
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xc8 = 0xf00020c8`
+
+    RX PLL Search window first passing step, 0 .. period - 1.
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MIN
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_rx_win_min[15:0]", "bits": 16},
+                {"bits": 16},
+            ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
+        }
+
+
+LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MAX
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`Address: 0xf0002000 + 0xcc = 0xf00020cc`
+
+    RX PLL Search window last passing step (exceeds period - 1 when the window
+    wraps).
+
+    .. wavedrom::
+        :caption: LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_RX_WIN_MAX
+
+        {
+            "reg": [
+                {"name": "lms7002_top_lms7002_clk_pll_phase_rx_win_max[15:0]", "bits": 16},
                 {"bits": 16},
             ], "config": {"hspace": 400, "bits": 32, "lanes": 1 }, "options": {"hspace": 400, "bits": 32, "lanes": 1}
         }
@@ -1035,7 +1342,7 @@ LIMETOP_LMS7002_TOP_LMS7002_CLK_CLK_CTRL_AUTO_PHCFG_STEP
 LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0xa0 = 0xf00020a0`
+`Address: 0xf0002000 + 0xd0 = 0xf00020d0`
 
     Extra packets to buffer before starting sync_dis streaming (0-255, clamped to
     BUFF_COUNT-1). Streaming also starts once the TX buffer cannot accept more data.
@@ -1054,7 +1361,7 @@ LIMETOP_RXTX_TOP_TX_PATH_PCT_BUFF_CNT
 LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0xa4 = 0xf00020a4`
+`Address: 0xf0002000 + 0xd4 = 0xf00020d4`
 
     Payload FIFO words (128-bit) to buffer before starting sync_dis streaming (0 =
     no gating, clamped to buffer size). Streaming also starts once the TX buffer
@@ -1074,7 +1381,7 @@ LIMETOP_RXTX_TOP_TX_PATH_PAYLOAD_BUFF_CNT
 LIMETOP_RXTX_TOP_RX_PATH_PKT_SIZE
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Address: 0xf0002000 + 0xa8 = 0xf00020a8`
+`Address: 0xf0002000 + 0xd8 = 0xf00020d8`
 
     Packet Size in bytes,
 

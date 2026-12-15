@@ -105,3 +105,15 @@ PERIPHCFG,0x00CD,,0x0000,periph_output_val_0,Peripheral output value 0 (fan cont
 PERIPHCFG,0x00CE,0x00D1,,reserved,Reserved.,upsert
 PERIPHCFG,0x00D2,,,reserved,"Reserved for this board. PERIPH_EN is defined in the shared register layout but not wired in LimeSDR-USB firmware (commented out in regremap.c).",upsert
 PERIPHCFG,0x00D3,,,reserved,"Reserved for this board. PERIPH_SEL is defined in the shared register layout but not wired in LimeSDR-USB firmware (commented out in regremap.c).",upsert
+PLLCFG_EXT,0x0240,,0x0000,tx_phase_status,TX PLL phase readback status.,upsert
+PLLCFG_EXT,0x0241,,0x0000,tx_phase,TX PLL output 1 (C1) phase in PLL phase steps.,upsert
+PLLCFG_EXT,0x0242,,0x0000,tx_phase_period,TX PLL phase steps per C1 period.,upsert
+PLLCFG_EXT,0x0243,,0x0000,tx_phase_win_min,TX PLL phase search window start.,upsert
+PLLCFG_EXT,0x0244,,0x0000,tx_phase_win_max,TX PLL phase search window end.,upsert
+PLLCFG_EXT,0x0248,,0x0000,rx_phase_status,RX PLL phase readback status.,upsert
+PLLCFG_EXT,0x0249,,0x0000,rx_phase,RX PLL output 1 (C1) phase in PLL phase steps.,upsert
+PLLCFG_EXT,0x024A,,0x0000,rx_phase_period,RX PLL phase steps per C1 period.,upsert
+PLLCFG_EXT,0x024B,,0x0000,rx_phase_win_min,RX PLL phase search window start.,upsert
+PLLCFG_EXT,0x024C,,0x0000,rx_phase_win_max,RX PLL phase search window end.,upsert
+PLLCFG_EXT,0x0245,0x0247,0x0000,reserved,Reserved.,upsert
+PLLCFG_EXT,0x024D,0x025F,0x0000,reserved,Reserved.,upsert

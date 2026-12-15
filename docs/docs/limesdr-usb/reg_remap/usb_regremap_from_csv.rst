@@ -548,7 +548,62 @@ RXPATHCFG Registers (``0x0220`` - ``0x023F``)
 PLLCFG_EXT Registers (``0x0240`` - ``0x025F``)
 ----------------------------------------------
 
-No registers are defined in this range for this board.
+.. list-table:: PLLCFG_EXT registers
+   :header-rows: 1
+   :widths: 10 12 20 58
+
+   * - Address
+     - Default
+     - Name
+     - Description
+   * - :ref:`0x0240 <usb_reg_0240>`
+     - ``0x0000``
+     - ``tx_phase_status``
+     - TX PLL phase readback status.
+   * - :ref:`0x0241 <usb_reg_0241>`
+     - ``0x0000``
+     - ``tx_phase``
+     - TX PLL output 1 (C1) phase in PLL phase steps.
+   * - :ref:`0x0242 <usb_reg_0242>`
+     - ``0x0000``
+     - ``tx_phase_period``
+     - TX PLL phase steps per C1 period.
+   * - :ref:`0x0243 <usb_reg_0243>`
+     - ``0x0000``
+     - ``tx_phase_win_min``
+     - TX PLL phase search window start.
+   * - :ref:`0x0244 <usb_reg_0244>`
+     - ``0x0000``
+     - ``tx_phase_win_max``
+     - TX PLL phase search window end.
+   * - :ref:`0x0245 <usb_regmap_pllcfg_ext>` - :ref:`0x0247 <usb_regmap_pllcfg_ext>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+   * - :ref:`0x0248 <usb_reg_0248>`
+     - ``0x0000``
+     - ``rx_phase_status``
+     - RX PLL phase readback status.
+   * - :ref:`0x0249 <usb_reg_0249>`
+     - ``0x0000``
+     - ``rx_phase``
+     - RX PLL output 1 (C1) phase in PLL phase steps.
+   * - :ref:`0x024A <usb_reg_024a>`
+     - ``0x0000``
+     - ``rx_phase_period``
+     - RX PLL phase steps per C1 period.
+   * - :ref:`0x024B <usb_reg_024b>`
+     - ``0x0000``
+     - ``rx_phase_win_min``
+     - RX PLL phase search window start.
+   * - :ref:`0x024C <usb_reg_024c>`
+     - ``0x0000``
+     - ``rx_phase_win_max``
+     - RX PLL phase search window end.
+   * - :ref:`0x024D <usb_regmap_pllcfg_ext>` - :ref:`0x025F <usb_regmap_pllcfg_ext>`
+     - ``0x0000``
+     - \-
+     - Reserved.
 
 Register Bitfield Reference
 ---------------------------
@@ -2757,3 +2812,321 @@ Address: ``0x0203`` | Default: ``0x0000`` | Access: R/W
      - ``local_lpbk_en``
      - 0 = disabled, 1 = enabled
      - FPGA internal pre-IO TX-to-RX local loopback enable (bypasses external LMS7002M IO buffers via CDC FIFO). Reads back the effective enable: 0 when the loopback is not built (local_lpbk_avail = 0).
+
+.. _usb_reg_0240:
+
+``0x0240`` - tx_phase_status
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0240`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 1, "name": "phase_valid"},
+     {"bits": 1, "name": "auto_mode"},
+     {"bits": 2, "name": "result [3:2]"},
+     {"bits": 1, "name": "window_valid"},
+     {"bits": 3, "name": "Reserved [7:5]"},
+     {"bits": 8, "name": "update_count [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:8]``
+     - ``update_count``
+     -  
+     - Incremented on every event that sets or clears bits 4:1 (see auto_mode), wraps at 255. Read it before and after the other registers to detect an update in between.
+   * - ``[7:5]``
+     - \-
+     -  
+     -  
+   * - ``[4]``
+     - ``window_valid``
+     - 0 = invalid, 1 = valid
+     - 1 when the current C1 phase was set by a successful automatic search: 0x0243 and 0x0244 hold the window it found.
+   * - ``[3:2]``
+     - ``result``
+     - 0 = success, 1 = automatic search failed
+     - Result of the phase configuration that set the current C1 phase.
+   * - ``[1]``
+     - ``auto_mode``
+     - 0 = manual or cleared, 1 = automatic search
+     - Mode of the phase configuration that set the current C1 phase. Bits 4:1 are set when a phase configuration of C1 or of all output counters reports done; configurations of other counters leave them. A PLL reconfiguration, a PLL reset outside such a configuration (also the reset at the start of an automatic search on another counter) and such a configuration released before it reports done (for example after a host timeout) clear them.
+   * - ``[0]``
+     - ``phase_valid``
+     - 0 = invalid, 1 = valid
+     - 0x0241 and 0x0242 hold the current C1 phase: the C1 period is known, from a PLL reconfiguration since power-up.
+
+.. _usb_reg_0241:
+
+``0x0241`` - tx_phase
+^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0241`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "phase [7:0]"},
+     {"bits": 8, "name": "phase [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``phase``
+     -  
+     - Current C1 phase in PLL phase steps (1/8 VCO period), 0 to period - 1. The gateware counts every phase step sent to C1 (manual steps, the automatic search sweep and its final move), from the reference phase the PLL has after a reset or reconfiguration. Phase in degrees = phase x 360 / period.
+
+.. _usb_reg_0242:
+
+``0x0242`` - tx_phase_period
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0242`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "period [7:0]"},
+     {"bits": 8, "name": "period [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``period``
+     -  
+     - Phase steps per C1 output period: 8 x C1 division (high + low counts of 0x002F, 1 when bypassed), taken at the last PLL reconfiguration. 0 until the first reconfiguration after power-up.
+
+.. _usb_reg_0243:
+
+``0x0243`` - tx_phase_win_min
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0243`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_min [7:0]"},
+     {"bits": 8, "name": "win_min [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_min``
+     -  
+     - First passing point of the window found by the automatic search that set the current C1 phase, in phase steps from the reference phase, 0 to period - 1. The search resets the PLL at its start. Valid when window_valid = 1.
+
+.. _usb_reg_0244:
+
+``0x0244`` - tx_phase_win_max
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0244`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_max [7:0]"},
+     {"bits": 8, "name": "win_max [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_max``
+     -  
+     - Last passing point of that window, in phase steps. Exceeds the period when the window wraps through phase 0; take it modulo period. Valid when window_valid = 1.
+
+.. _usb_reg_0248:
+
+``0x0248`` - rx_phase_status
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0248`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 1, "name": "phase_valid"},
+     {"bits": 1, "name": "auto_mode"},
+     {"bits": 2, "name": "result [3:2]"},
+     {"bits": 1, "name": "window_valid"},
+     {"bits": 3, "name": "Reserved [7:5]"},
+     {"bits": 8, "name": "update_count [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:8]``
+     - ``update_count``
+     -  
+     - Incremented on every event that sets or clears bits 4:1 (see auto_mode), wraps at 255. Read it before and after the other registers to detect an update in between.
+   * - ``[7:5]``
+     - \-
+     -  
+     -  
+   * - ``[4]``
+     - ``window_valid``
+     - 0 = invalid, 1 = valid
+     - 1 when the current C1 phase was set by a successful automatic search: 0x024B and 0x024C hold the window it found.
+   * - ``[3:2]``
+     - ``result``
+     - 0 = success, 1 = automatic search failed
+     - Result of the phase configuration that set the current C1 phase.
+   * - ``[1]``
+     - ``auto_mode``
+     - 0 = manual or cleared, 1 = automatic search
+     - Mode of the phase configuration that set the current C1 phase. Bits 4:1 are set when a phase configuration of C1 or of all output counters reports done; configurations of other counters leave them. A PLL reconfiguration, a PLL reset outside such a configuration (also the reset at the start of an automatic search on another counter) and such a configuration released before it reports done (for example after a host timeout) clear them.
+   * - ``[0]``
+     - ``phase_valid``
+     - 0 = invalid, 1 = valid
+     - 0x0249 and 0x024A hold the current C1 phase: the C1 period is known, from a PLL reconfiguration since power-up.
+
+.. _usb_reg_0249:
+
+``0x0249`` - rx_phase
+^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0249`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "phase [7:0]"},
+     {"bits": 8, "name": "phase [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``phase``
+     -  
+     - Current C1 phase in PLL phase steps (1/8 VCO period), 0 to period - 1. The gateware counts every phase step sent to C1 (manual steps, the automatic search sweep and its final move), from the reference phase the PLL has after a reset or reconfiguration. Phase in degrees = phase x 360 / period.
+
+.. _usb_reg_024a:
+
+``0x024A`` - rx_phase_period
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x024A`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "period [7:0]"},
+     {"bits": 8, "name": "period [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``period``
+     -  
+     - Phase steps per C1 output period: 8 x C1 division (high + low counts of 0x002F, 1 when bypassed), taken at the last PLL reconfiguration. 0 until the first reconfiguration after power-up.
+
+.. _usb_reg_024b:
+
+``0x024B`` - rx_phase_win_min
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x024B`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_min [7:0]"},
+     {"bits": 8, "name": "win_min [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_min``
+     -  
+     - First passing point of the window found by the automatic search that set the current C1 phase, in phase steps from the reference phase, 0 to period - 1. The search resets the PLL at its start. Valid when window_valid = 1.
+
+.. _usb_reg_024c:
+
+``0x024C`` - rx_phase_win_max
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x024C`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_max [7:0]"},
+     {"bits": 8, "name": "win_max [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_max``
+     -  
+     - Last passing point of that window, in phase steps. Exceeds the period when the window wraps through phase 0; take it modulo period. Valid when window_valid = 1.
