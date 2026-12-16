@@ -46,6 +46,12 @@ class MAX10PLLTop(LiteXModule):
         self.smpl_cmp_error = Signal()
         self.smpl_cmp_cnt   = Signal(16)
 
+        # Phase readback (LimeDFB pll_phase_track, scan clock = sys domain), TX = C1, RX = C3,
+        # same layout as CycloneIVPLLTop:
+        # [79:64] status, [63:48] phase, [47:32] period, [31:16] window min, [15:0] window max
+        self.txpll_ps_rb    = Signal(80)
+        self.rxpll_ps_rb    = Signal(80)
+
         # # #
 
         self.phcfg_error      = Signal()
@@ -144,6 +150,8 @@ class MAX10PLLTop(LiteXModule):
             i_pll_smpl_cmp_done      = self.smpl_cmp_done,
             i_pll_smpl_cmp_error     = self.smpl_cmp_error,
             o_pll_smpl_cmp_cnt       = self.smpl_cmp_cnt,
+            o_txpll_ps_rb            = self.txpll_ps_rb,
+            o_rxpll_ps_rb            = self.rxpll_ps_rb,
             # pllcfg ports
             # from pllcfg
             i_phcfg_start            = self.phcfg_start,
@@ -336,6 +344,7 @@ class MAX10PLLTop(LiteXModule):
             "gateware/max10_pll_top/dyn_ps/synth/pll_ps_fsm.vhd",
             "gateware/max10_pll_top/dyn_ps/synth/pll_ps_top.vhd",
             "gateware/max10_pll_top/dyn_ps/synth/pll_ps.vhd",
+            "gateware/LimeDFB/CycloneIV/CycloneIV_PLL_TOP/src/pll_phase_track.vhd",
         ]
 
         for file in pll_top_files:

@@ -132,3 +132,15 @@ TSTCFG,0x007C,,,reserved,Reserved.,upsert
 TSTCFG,0x007D,,0xAAAA,tx_tst_i,TX test pattern I sample value.,upsert
 TSTCFG,0x007E,,0x5555,tx_tst_q,TX test pattern Q sample value.,upsert
 TSTCFG,0x007F,,,reserved,Reserved.,upsert
+PLLCFG_EXT,0x0240,,0x0000,tx_phase_status,TX interface clock (PLL C1) phase readback status.,upsert
+PLLCFG_EXT,0x0241,,0x0000,tx_phase,TX interface clock (PLL C1) phase in PLL phase steps.,upsert
+PLLCFG_EXT,0x0242,,0x0000,tx_phase_period,PLL phase steps per C1 period.,upsert
+PLLCFG_EXT,0x0243,,0x0000,tx_phase_win_min,C1 phase search window start.,upsert
+PLLCFG_EXT,0x0244,,0x0000,tx_phase_win_max,C1 phase search window end.,upsert
+PLLCFG_EXT,0x0248,,0x0000,rx_phase_status,RX interface clock (PLL C3) phase readback status.,upsert
+PLLCFG_EXT,0x0249,,0x0000,rx_phase,RX interface clock (PLL C3) phase in PLL phase steps.,upsert
+PLLCFG_EXT,0x024A,,0x0000,rx_phase_period,PLL phase steps per C3 period.,upsert
+PLLCFG_EXT,0x024B,,0x0000,rx_phase_win_min,C3 phase search window start.,upsert
+PLLCFG_EXT,0x024C,,0x0000,rx_phase_win_max,C3 phase search window end.,upsert
+PLLCFG_EXT,0x0245,0x0247,0x0000,reserved,Reserved.,upsert
+PLLCFG_EXT,0x024D,0x025F,0x0000,reserved,Reserved.,upsert

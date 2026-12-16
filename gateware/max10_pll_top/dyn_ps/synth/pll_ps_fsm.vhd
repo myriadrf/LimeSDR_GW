@@ -48,9 +48,13 @@ entity pll_ps_fsm is
       --sample compare module
       smpl_cmp_en       : out std_logic;
       smpl_cmp_done     : in std_logic;
-      smpl_cmp_error    : in std_logic
+      smpl_cmp_error    : in std_logic;
+      --result of the last automatic search, latched at its end (step_cnt units, relative
+      --to the search start), LimeDFB Cyclone IV pll_ps_fsm layout: (31) error, (30) '0',
+      --(29:20) window min, (19:10) window max, (9:0) window centre (final phase)
+      ps_dbg            : out std_logic_vector(31 downto 0)
 
-        );  
+        );
 end pll_ps_fsm;
 
 -- ----------------------------------------------------------------------------
@@ -490,6 +494,26 @@ ps_status      <= ps_ctrl_busy            when ps_mode = '0' else ps_status_reg;
 
 pll_reset_req     <= pll_reset_req_reg;
 smpl_cmp_en       <= smpl_cmp_en_reg;
+
+-- ----------------------------------------------------------------------------
+-- result readback: window of the last automatic search, as used for the final
+-- phase (step_cnt_max stays at step_cnt_max_constant when the range ends inside
+-- the window). Read only, the search does not use it.
+-- ----------------------------------------------------------------------------
+process(clk, reset_n)
+begin
+   if reset_n = '0' then
+      ps_dbg <= (others => '0');
+   elsif rising_edge(clk) then
+      if current_state = end_srch then
+         ps_dbg(31)           <= smpl_cmp_error;
+         ps_dbg(30)           <= '0';
+         ps_dbg(29 downto 20) <= std_logic_vector(step_cnt_min);
+         ps_dbg(19 downto 10) <= std_logic_vector(step_cnt_max);
+         ps_dbg(9 downto 0)   <= std_logic_vector(step_cnt_middle);
+      end if;
+   end if;
+end process;
 
 
 

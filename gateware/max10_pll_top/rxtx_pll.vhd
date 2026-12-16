@@ -88,6 +88,10 @@ entity rxtx_pll is
       smpl_cmp_en       : out std_logic;
       smpl_cmp_done     : in std_logic;
       smpl_cmp_error    : in std_logic;
+      --Phase readback (LimeDFB pll_phase_track, scan clock domain): status, phase, period,
+      --window min, window max, 16 bits each. TX = C1, RX = C3.
+      dynps_rb_tx       : out std_logic_vector(79 downto 0);
+      dynps_rb_rx       : out std_logic_vector(79 downto 0);
       --Overall configuration PLL status
       busy              : out std_logic
    );
@@ -145,7 +149,11 @@ signal inst2_ps_busy             : std_logic;
 signal inst2_ps_done             : std_logic;
 signal inst2_pll_reset_req       : std_logic;
 signal inst2_pll_phasecounterselect : std_logic_vector(2 downto 0);
-signal inst2_pll_phaseupdown        : std_logic; 
+signal inst2_pll_phaseupdown        : std_logic;
+signal inst2_ps_dbg              : std_logic_vector(31 downto 0);
+-- inst5, inst6
+signal c1_cfg                    : std_logic_vector(17 downto 0);
+signal c3_cfg                    : std_logic_vector(17 downto 0);
 
 --inst3
 signal inst3_inclk               : std_logic_vector(1 downto 0);
@@ -419,10 +427,76 @@ pll_ps_top_inst2 : entity work.pll_ps_top
       --sample compare module
       smpl_cmp_en             => smpl_cmp_en,
       smpl_cmp_done           => smpl_cmp_done_sync,
-      smpl_cmp_error          => smpl_cmp_error_sync
-            
-      ); 
-       
+      smpl_cmp_error          => smpl_cmp_error_sync,
+      ps_dbg                  => inst2_ps_dbg
+      );
+
+----------------------------------------------------------------------------
+-- Phase readback: counts the phase steps sent to C1 (TX) and C3 (RX)
+-- (LimeDFB CycloneIV/CycloneIV_PLL_TOP/src/pll_phase_track.vhd)
+----------------------------------------------------------------------------
+-- Counter fields of the reconfiguration data (pll_ctrl.vhd): bypass, high(7:0), odd, low(7:0)
+cnt_cfg_gen : for i in 0 to 17 generate
+   c1_cfg(i) <= rcnfig_data_sync(89 - i);
+   c3_cfg(i) <= rcnfig_data_sync(125 - i);
+end generate;
+
+pll_phase_track_inst5 : entity work.pll_phase_track
+   generic map(
+      g_CNT_SEL               => "011"
+   )
+   port map(
+      clk                     => inst1_pll_scanclk,
+      reset_n                 => pll_logic_reset_n,
+      pll_areset              => inst1_pll_areset,
+      pll_configupdate        => inst1_pll_configupdate,
+      pll_reconfig            => rcnfig_en_sync_scanclk,
+      cnt_cfg                 => c1_cfg,
+      pll_phasecounterselect  => inst2_pll_phasecounterselect,
+      pll_phaseupdown         => inst2_pll_phaseupdown,
+      pll_phasestep           => inst2_pll_phasestep,
+      ps_en                   => dynps_en_sync,
+      ps_mode                 => dynps_mode_sync,
+      ps_cnt                  => dynps_cnt_sel_sync,
+      ps_updwn                => dynps_dir_sync,
+      ps_done                 => inst2_ps_done,
+      ps_status               => inst2_ps_status,
+      ps_dbg                  => inst2_ps_dbg,
+      rb_status               => dynps_rb_tx(79 downto 64),
+      rb_phase                => dynps_rb_tx(63 downto 48),
+      rb_period               => dynps_rb_tx(47 downto 32),
+      rb_win_min              => dynps_rb_tx(31 downto 16),
+      rb_win_max              => dynps_rb_tx(15 downto 0)
+   );
+
+pll_phase_track_inst6 : entity work.pll_phase_track
+   generic map(
+      g_CNT_SEL               => "101"
+   )
+   port map(
+      clk                     => inst1_pll_scanclk,
+      reset_n                 => pll_logic_reset_n,
+      pll_areset              => inst1_pll_areset,
+      pll_configupdate        => inst1_pll_configupdate,
+      pll_reconfig            => rcnfig_en_sync_scanclk,
+      cnt_cfg                 => c3_cfg,
+      pll_phasecounterselect  => inst2_pll_phasecounterselect,
+      pll_phaseupdown         => inst2_pll_phaseupdown,
+      pll_phasestep           => inst2_pll_phasestep,
+      ps_en                   => dynps_en_sync,
+      ps_mode                 => dynps_mode_sync,
+      ps_cnt                  => dynps_cnt_sel_sync,
+      ps_updwn                => dynps_dir_sync,
+      ps_done                 => inst2_ps_done,
+      ps_status               => inst2_ps_status,
+      ps_dbg                  => inst2_ps_dbg,
+      rb_status               => dynps_rb_rx(79 downto 64),
+      rb_phase                => dynps_rb_rx(63 downto 48),
+      rb_period               => dynps_rb_rx(47 downto 32),
+      rb_win_min              => dynps_rb_rx(31 downto 16),
+      rb_win_max              => dynps_rb_rx(15 downto 0)
+   );
+
    inst3_inclk <= '0' & inclk2;
 ----------------------------------------------------------------------------
 -- PLL instance

@@ -69,6 +69,9 @@ entity pll_top is
       pll_smpl_cmp_done    : in  std_logic;
       pll_smpl_cmp_error   : in  std_logic;
       pll_smpl_cmp_cnt     : out std_logic_vector(15 downto 0);
+      -- phase readback, see pll_phase_track: TX = C1, RX = C3
+      txpll_ps_rb          : out std_logic_vector(79 downto 0);
+      rxpll_ps_rb          : out std_logic_vector(79 downto 0);
       -- pllcfg ports
       --to_pllcfg            : out t_TO_PLLCFG;
       pllcfg_busy_bit      : out std_logic;
@@ -226,6 +229,9 @@ rxtx_pll_inst0 : entity work.rxtx_pll
       smpl_cmp_en       => inst0_smpl_cmp_en,
       smpl_cmp_done     => pll_smpl_cmp_done,
       smpl_cmp_error    => pll_smpl_cmp_error,
+      --Phase readback
+      dynps_rb_tx       => txpll_ps_rb,
+      dynps_rb_rx       => rxpll_ps_rb,
       --Overall configuration PLL status
       busy              => inst0_busy
    );

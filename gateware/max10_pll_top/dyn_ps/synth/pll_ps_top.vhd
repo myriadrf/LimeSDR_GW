@@ -48,8 +48,8 @@ entity pll_ps_top is
       --sample compare module
       smpl_cmp_en                   : out std_logic;
       smpl_cmp_done                 : in std_logic;
-      smpl_cmp_error                : in std_logic
-            
+      smpl_cmp_error                : in std_logic;
+      ps_dbg                        : out std_logic_vector(31 downto 0)  -- see pll_ps_fsm
       );
 end pll_ps_top;
 
@@ -253,7 +253,8 @@ pll_ps_fsm_inst1 : entity work.pll_ps_fsm
       --sample compare module
       smpl_cmp_en       => inst1_smpl_cmp_en,
       smpl_cmp_done     => smpl_cmp_done,
-      smpl_cmp_error    => smpl_cmp_error
+      smpl_cmp_error    => smpl_cmp_error,
+      ps_dbg            => ps_dbg
       );
       
    

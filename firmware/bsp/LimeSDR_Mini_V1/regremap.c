@@ -232,6 +232,40 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
         value = limetop_fpgacfg_local_lpbk_status_read() & 0xFFFF;
         break;
 #endif
+#ifdef CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_PLL_PHASE_TX_STATUS_ADDR
+    // PLLCFG_EXT: PLL phase readback (read only), TX = C1, RX = C3, tracked by the gateware
+    // (LimeDFB pll_phase_track)
+    case 0x240:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_tx_status_read();
+        break;
+    case 0x241:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_tx_phase_read();
+        break;
+    case 0x242:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_tx_period_read();
+        break;
+    case 0x243:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_tx_win_min_read();
+        break;
+    case 0x244:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_tx_win_max_read();
+        break;
+    case 0x248:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_rx_status_read();
+        break;
+    case 0x249:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_rx_phase_read();
+        break;
+    case 0x24A:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_rx_period_read();
+        break;
+    case 0x24B:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_rx_win_min_read();
+        break;
+    case 0x24C:
+        value = limetop_lms7002_top_lms7002_clk_pll_phase_rx_win_max_read();
+        break;
+#endif
 
     case 0x28:
     case 0xD1:
