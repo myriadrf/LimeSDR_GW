@@ -49,7 +49,6 @@ an underrun. The golden image (``--golden``) keeps the original layout, shown in
 The MAX10 device is full with the user defaults: 61 of 61 M9K, about 94 % LEs. Larger buffers
 do not fit; the original layout (``--ep03-fifo-size 4096 --tx-buf-size 8192 --ep83-fifo-size 8192
 --sram-size 0x2000 --uart-fifo-depth 16``) uses 55 of 61 M9K.
-Register ``0x7FF0`` bit 0 reports an EP03 FIFO overflow since stream start (diagnostic).
 
 .. note::
 
