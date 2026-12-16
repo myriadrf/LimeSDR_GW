@@ -320,6 +320,17 @@ int main(void)
                     if (Check_many_blocks(4))
                         break;
 
+#ifdef BSP_HAS_LMS7002M_SPI_WRITE_BURST
+                    // Write all registers within a single SEN low period
+                    LMS_Ctrl_Packet_Tx->Header.Status =
+                        lms7002m_spi_write_burst(LMS_Ctrl_Packet_Rx->Data_field,
+                                                 LMS_Ctrl_Packet_Rx->Header.Data_blocks,
+                                                 (1 << LMS_Ctrl_Packet_Rx->Header.Periph_ID))
+                            ? STATUS_ERROR_CMD
+                            : STATUS_COMPLETED_CMD;
+                    break;
+#endif
+
                     for (block = 0; block < LMS_Ctrl_Packet_Rx->Header.Data_blocks; block++) {
                         sbi(LMS_Ctrl_Packet_Rx->Data_field[0 + (block * 4)], 7); // set write bit
                         // Parse address

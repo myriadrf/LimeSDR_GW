@@ -285,6 +285,11 @@ uint16_t lms7002m_spi_read(uint16_t addr, uint8_t periph_id)
     return lms_spi_read(addr, periph_id);
 }
 
+int8_t lms7002m_spi_write_burst(const uint8_t *data, uint8_t count, uint8_t periph_id)
+{
+    return lms_spi_write_burst(data, count, periph_id);
+}
+
 void lms8001_spi_write(uint16_t addr, uint16_t val, uint8_t periph_id)
 {
     // no LMS8 on XTRX
