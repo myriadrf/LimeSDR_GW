@@ -132,3 +132,15 @@ TSTCFG,0x007C,,,reserved,Reserved.,upsert
 TSTCFG,0x007D,,0xAAAA,tx_tst_i,TX test pattern I sample value.,upsert
 TSTCFG,0x007E,,0x5555,tx_tst_q,TX test pattern Q sample value.,upsert
 TSTCFG,0x007F,,,reserved,Reserved.,upsert
+PLLCFG_EXT,0x0240,,0x0001,tx_tap_status,TX interface delay (FCLK1 DELAYF) readback status.,upsert
+PLLCFG_EXT,0x0241,,0x0028,tx_tap,TX interface delay (FCLK1 DELAYF) tap.,upsert
+PLLCFG_EXT,0x0242,,0x0000,tx_tap_period,Not applicable (reads 0).,upsert
+PLLCFG_EXT,0x0243,,0x0000,tx_tap_win_min,TX delay search window start.,upsert
+PLLCFG_EXT,0x0244,,0x0000,tx_tap_win_max,TX delay search window end.,upsert
+PLLCFG_EXT,0x0248,,0x0001,rx_tap_status,RX interface delay (RX data input DELAYFs) readback status.,upsert
+PLLCFG_EXT,0x0249,,0x0001,rx_tap,RX interface delay (RX data input DELAYFs) tap.,upsert
+PLLCFG_EXT,0x024A,,0x0000,rx_tap_period,Not applicable (reads 0).,upsert
+PLLCFG_EXT,0x024B,,0x0000,rx_tap_win_min,RX delay search window start.,upsert
+PLLCFG_EXT,0x024C,,0x0000,rx_tap_win_max,RX delay search window end.,upsert
+PLLCFG_EXT,0x0245,0x0247,0x0000,reserved,Reserved.,upsert
+PLLCFG_EXT,0x024D,0x025F,0x0000,reserved,Reserved.,upsert

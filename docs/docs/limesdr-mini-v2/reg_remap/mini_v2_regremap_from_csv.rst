@@ -660,7 +660,62 @@ RXPATHCFG Registers (``0x0220`` - ``0x023F``)
 PLLCFG_EXT Registers (``0x0240`` - ``0x025F``)
 ----------------------------------------------
 
-No registers are defined in this range for this board.
+.. list-table:: PLLCFG_EXT registers
+   :header-rows: 1
+   :widths: 10 12 20 58
+
+   * - Address
+     - Default
+     - Name
+     - Description
+   * - :ref:`0x0240 <mini_v2_reg_0240>`
+     - ``0x0001``
+     - ``tx_tap_status``
+     - TX interface delay (FCLK1 DELAYF) readback status.
+   * - :ref:`0x0241 <mini_v2_reg_0241>`
+     - ``0x0028``
+     - ``tx_tap``
+     - TX interface delay (FCLK1 DELAYF) tap.
+   * - :ref:`0x0242 <mini_v2_reg_0242>`
+     - ``0x0000``
+     - ``tx_tap_period``
+     - Not applicable (reads 0).
+   * - :ref:`0x0243 <mini_v2_reg_0243>`
+     - ``0x0000``
+     - ``tx_tap_win_min``
+     - TX delay search window start.
+   * - :ref:`0x0244 <mini_v2_reg_0244>`
+     - ``0x0000``
+     - ``tx_tap_win_max``
+     - TX delay search window end.
+   * - :ref:`0x0245 <mini_v2_regmap_pllcfg_ext>` - :ref:`0x0247 <mini_v2_regmap_pllcfg_ext>`
+     - ``0x0000``
+     - \-
+     - Reserved.
+   * - :ref:`0x0248 <mini_v2_reg_0248>`
+     - ``0x0001``
+     - ``rx_tap_status``
+     - RX interface delay (RX data input DELAYFs) readback status.
+   * - :ref:`0x0249 <mini_v2_reg_0249>`
+     - ``0x0001``
+     - ``rx_tap``
+     - RX interface delay (RX data input DELAYFs) tap.
+   * - :ref:`0x024A <mini_v2_reg_024a>`
+     - ``0x0000``
+     - ``rx_tap_period``
+     - Not applicable (reads 0).
+   * - :ref:`0x024B <mini_v2_reg_024b>`
+     - ``0x0000``
+     - ``rx_tap_win_min``
+     - RX delay search window start.
+   * - :ref:`0x024C <mini_v2_reg_024c>`
+     - ``0x0000``
+     - ``rx_tap_win_max``
+     - RX delay search window end.
+   * - :ref:`0x024D <mini_v2_regmap_pllcfg_ext>` - :ref:`0x025F <mini_v2_regmap_pllcfg_ext>`
+     - ``0x0000``
+     - \-
+     - Reserved.
 
 Register Bitfield Reference
 ---------------------------
@@ -2893,3 +2948,321 @@ Address: ``0x0203`` | Default: ``0x0000`` | Access: R/W
      - ``local_lpbk_en``
      - 0 = disabled, 1 = enabled
      - FPGA internal pre-IO TX-to-RX local loopback enable (bypasses external LMS7002M IO buffers via CDC FIFO). Reads back the effective enable: 0 when the loopback is not built (local_lpbk_avail = 0).
+
+.. _mini_v2_reg_0240:
+
+``0x0240`` - tx_tap_status
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0240`` | Default: ``0x0001`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 1, "name": "tap_valid"},
+     {"bits": 1, "name": "auto_mode"},
+     {"bits": 2, "name": "result [3:2]"},
+     {"bits": 1, "name": "window_valid"},
+     {"bits": 3, "name": "Reserved [7:5]"},
+     {"bits": 8, "name": "update_count [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:8]``
+     - ``update_count``
+     -  
+     - Incremented on every event that sets or clears bits 4:1 (see auto_mode), wraps at 255. Read it before and after the other registers to detect an update in between.
+   * - ``[7:5]``
+     - \-
+     -  
+     -  
+   * - ``[4]``
+     - ``window_valid``
+     - 0 = invalid, 1 = valid
+     - 1 when the current tap was set by a successful automatic search: 0x0243 and 0x0244 hold the window it found.
+   * - ``[3:2]``
+     - ``result``
+     - 0 = success, 1 = automatic search failed
+     - Result of the automatic search that set the current tap.
+   * - ``[1]``
+     - ``auto_mode``
+     - 0 = not set by a search or cleared, 1 = automatic search
+     - Bits 4:1 are set when an automatic search of this delay (TX, 0x0023 cnt_ind = 0011) reports done, and cleared when such a search is released (0x0023 phcfg_start back to 0) before it reports done, for example after a host timeout. Searches of the other delay leave them. Manual phase configuration is not supported (it does not move the delay and does not report done).
+   * - ``[0]``
+     - ``tap_valid``
+     - 1 = valid
+     - Always 1: the tap is known from power-up (0x0241).
+
+.. _mini_v2_reg_0241:
+
+``0x0241`` - tx_tap
+^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0241`` | Default: ``0x0028`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "tap [7:0]"},
+     {"bits": 8, "name": "tap [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``tap``
+     -  
+     - Current FCLK1 DELAYF tap, 0 to 127 (about 25 ps per tap). Mini V2 has no PLL: the interface timing search moves ECP5 DELAYF delays, not a PLL phase. The gateware counts the delay control pulses: a delay reset (at the start of every search) loads 40, each step adds one tap, saturating at 127.
+
+.. _mini_v2_reg_0242:
+
+``0x0242`` - tx_tap_period
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0242`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "period [7:0]"},
+     {"bits": 8, "name": "period [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``period``
+     -  
+     - Reads 0: a delay line has no period (on PLL boards this register holds the phase steps per output period).
+
+.. _mini_v2_reg_0243:
+
+``0x0243`` - tx_tap_win_min
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0243`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_min [7:0]"},
+     {"bits": 8, "name": "win_min [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_min``
+     -  
+     - First passing tap of the window found by the automatic search that set the current tap. The search sweeps up from 40. 0 when window_valid = 0.
+
+.. _mini_v2_reg_0244:
+
+``0x0244`` - tx_tap_win_max
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0244`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_max [7:0]"},
+     {"bits": 8, "name": "win_max [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_max``
+     -  
+     - Last passing tap of that window (127 when the window reaches the end of the delay range). The search then sets the tap near the middle of the window. 0 when window_valid = 0.
+
+.. _mini_v2_reg_0248:
+
+``0x0248`` - rx_tap_status
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0248`` | Default: ``0x0001`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 1, "name": "tap_valid"},
+     {"bits": 1, "name": "auto_mode"},
+     {"bits": 2, "name": "result [3:2]"},
+     {"bits": 1, "name": "window_valid"},
+     {"bits": 3, "name": "Reserved [7:5]"},
+     {"bits": 8, "name": "update_count [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:8]``
+     - ``update_count``
+     -  
+     - Incremented on every event that sets or clears bits 4:1 (see auto_mode), wraps at 255. Read it before and after the other registers to detect an update in between.
+   * - ``[7:5]``
+     - \-
+     -  
+     -  
+   * - ``[4]``
+     - ``window_valid``
+     - 0 = invalid, 1 = valid
+     - 1 when the current tap was set by a successful automatic search: 0x024B and 0x024C hold the window it found.
+   * - ``[3:2]``
+     - ``result``
+     - 0 = success, 1 = automatic search failed
+     - Result of the automatic search that set the current tap.
+   * - ``[1]``
+     - ``auto_mode``
+     - 0 = not set by a search or cleared, 1 = automatic search
+     - Bits 4:1 are set when an automatic search of this delay (RX, any other 0x0023 cnt_ind, as LimeSuiteNG writes 0101) reports done, and cleared when such a search is released (0x0023 phcfg_start back to 0) before it reports done, for example after a host timeout. Searches of the other delay leave them. Manual phase configuration is not supported (it does not move the delay and does not report done).
+   * - ``[0]``
+     - ``tap_valid``
+     - 1 = valid
+     - Always 1: the tap is known from power-up (0x0249).
+
+.. _mini_v2_reg_0249:
+
+``0x0249`` - rx_tap
+^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x0249`` | Default: ``0x0001`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "tap [7:0]"},
+     {"bits": 8, "name": "tap [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``tap``
+     -  
+     - Current RX data input DELAYF (DIQ2 and ENABLE_IQSEL2, moved together) tap, 0 to 127 (about 25 ps per tap). Mini V2 has no PLL: the interface timing search moves ECP5 DELAYF delays, not a PLL phase. The gateware counts the delay control pulses: a delay reset (at the start of every search) loads 1, each step adds one tap, saturating at 127.
+
+.. _mini_v2_reg_024a:
+
+``0x024A`` - rx_tap_period
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x024A`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "period [7:0]"},
+     {"bits": 8, "name": "period [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``period``
+     -  
+     - Reads 0: a delay line has no period (on PLL boards this register holds the phase steps per output period).
+
+.. _mini_v2_reg_024b:
+
+``0x024B`` - rx_tap_win_min
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x024B`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_min [7:0]"},
+     {"bits": 8, "name": "win_min [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_min``
+     -  
+     - First passing tap of the window found by the automatic search that set the current tap. The search sweeps up from 1. 0 when window_valid = 0.
+
+.. _mini_v2_reg_024c:
+
+``0x024C`` - rx_tap_win_max
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Address: ``0x024C`` | Default: ``0x0000`` | Access: R
+
+.. wavedrom::
+
+   { "reg": [
+     {"bits": 8, "name": "win_max [7:0]"},
+     {"bits": 8, "name": "win_max [15:8]"}
+   ], "config": { "bits": 16, "lanes": 2, "hspace": 1150 } }
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 22 26 40
+
+   * - Bit(s)
+     - Field
+     - Values
+     - Description
+   * - ``[15:0]``
+     - ``win_max``
+     -  
+     - Last passing tap of that window (127 when the window reaches the end of the delay range). The search then sets the tap near the middle of the window. 0 when window_valid = 0.

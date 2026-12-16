@@ -188,6 +188,39 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
     case 0x203:
         value = limetop_fpgacfg_local_lpbk_status_read() & 0xFFFF;
         break;
+#ifdef CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_TX_STATUS_ADDR
+    // PLLCFG_EXT: phase readback layout (read only). No PLL here: the interface delays are DELAYF
+    // taps tracked by the gateware (LimeDFB lms7002_clk DelayfTapTracker). TX = FCLK1 delay,
+    // RX = RX data input delays; +2 (period) reads 0.
+    case 0x240: // status
+    case 0x241: // tap
+    case 0x243: // window min
+    case 0x244: // window max
+    case 0x248:
+    case 0x249:
+    case 0x24B:
+    case 0x24C: {
+        // CSRs: status, tap, win_min, win_max of TX, then of RX, one 32-bit word apart.
+        _Static_assert(CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_TX_WIN_MIN_ADDR ==
+                           CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_TX_STATUS_ADDR + 2 * 4,
+                       "delay tap CSR layout");
+        _Static_assert(CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_RX_STATUS_ADDR ==
+                           CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_TX_STATUS_ADDR + 4 * 4,
+                       "delay tap CSR layout");
+        _Static_assert(CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_RX_WIN_MAX_ADDR ==
+                           CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_TX_STATUS_ADDR + 7 * 4,
+                       "delay tap CSR layout");
+        uint32_t off  = addr - 0x240; // 0..4: TX, 8..12: RX
+        uint32_t word = off & 7;      // 0, 1, 3 or 4
+        value         = csr_read_simple(CSR_LIMETOP_LMS7002_TOP_LMS7002_CLK_DELAY_TAP_TX_STATUS_ADDR + (off >> 3) * 16 +
+                                (word - (word > 2)) * 4);
+        break;
+    }
+    case 0x242:
+    case 0x24A:
+        // Period: not applicable to a delay line.
+        break;
+#endif
 
     case 0x24:
     case 0x28:
