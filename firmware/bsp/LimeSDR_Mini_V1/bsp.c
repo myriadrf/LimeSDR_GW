@@ -168,6 +168,34 @@ uint16_t lms7002m_spi_read(uint16_t addr, uint8_t periph_id)
 #endif
 }
 
+int8_t lms7002m_spi_write_burst(const uint8_t *data, uint8_t count, uint8_t periph_id)
+{
+#ifndef GOLDEN_IMAGE
+    return lms_spi_write_burst(data, count, periph_id);
+#else
+    // No LMS7002M access in the golden image, nothing to write
+    return 0;
+#endif
+}
+
+int8_t lms7002m_spi_read_burst(const uint8_t *addr, uint8_t count, uint8_t *out, uint8_t periph_id)
+{
+#ifndef GOLDEN_IMAGE
+    return lms_spi_read_burst(addr, count, out, periph_id);
+#else
+    // No LMS7002M access in the golden image, return the address with value 0xFFFF
+    while (count--) {
+        out[0] = addr[0] & 0x7f;
+        out[1] = addr[1];
+        out[2] = 0xff;
+        out[3] = 0xff;
+        addr += 2;
+        out += 4;
+    }
+    return 0;
+#endif
+}
+
 void lms8001_spi_write(uint16_t addr, uint16_t val, uint8_t periph_id)
 {
     // no LMS8

@@ -320,19 +320,13 @@ int main(void)
                     if (Check_many_blocks(4))
                         break;
 
-                    for (block = 0; block < LMS_Ctrl_Packet_Rx->Header.Data_blocks; block++) {
-                        sbi(LMS_Ctrl_Packet_Rx->Data_field[0 + (block * 4)], 7); // set write bit
-                        // Parse address
-                        addr = LMS_Ctrl_Packet_Rx->Data_field[0 + (block * 4)];
-                        addr = (addr << 8) | LMS_Ctrl_Packet_Rx->Data_field[1 + (block * 4)];
-                        // Parse value
-                        val = LMS_Ctrl_Packet_Rx->Data_field[2 + (block * 4)];
-                        val = (val << 8) | LMS_Ctrl_Packet_Rx->Data_field[3 + (block * 4)];
-                        // Write
-                        lms7002m_spi_write(addr, val, (1 << LMS_Ctrl_Packet_Rx->Header.Periph_ID));
-                    }
-
-                    LMS_Ctrl_Packet_Tx->Header.Status = STATUS_COMPLETED_CMD;
+                    // Write all registers within a single SEN low period
+                    LMS_Ctrl_Packet_Tx->Header.Status =
+                        lms7002m_spi_write_burst(LMS_Ctrl_Packet_Rx->Data_field,
+                                                 LMS_Ctrl_Packet_Rx->Header.Data_blocks,
+                                                 (1 << LMS_Ctrl_Packet_Rx->Header.Periph_ID))
+                            ? STATUS_ERROR_CMD
+                            : STATUS_COMPLETED_CMD;
                     break;
                 }
                 // If val is neither 0 nor 1, fallthrough to default to indicate the function is not implemented.
@@ -355,23 +349,14 @@ int main(void)
                     if (Check_many_blocks(4))
                         break;
 
-                    for (block = 0; block < LMS_Ctrl_Packet_Rx->Header.Data_blocks; block++) {
-                        cbi(LMS_Ctrl_Packet_Rx->Data_field[0 + (block * 2)], 7); // clear write bit
-                        // Parse address
-                        addr = LMS_Ctrl_Packet_Rx->Data_field[0 + (block * 2)];
-                        addr = (addr << 8) | LMS_Ctrl_Packet_Rx->Data_field[1 + (block * 2)];
-                        // Read
-                        val = lms7002m_spi_read(addr, (uint32_t)(1 << LMS_Ctrl_Packet_Rx->Header.Periph_ID));
-                        // Return value and address
-                        LMS_Ctrl_Packet_Tx->Data_field[0 + (block * 4)] =
-                            LMS_Ctrl_Packet_Rx->Data_field[0 + (block * 2)];
-                        LMS_Ctrl_Packet_Tx->Data_field[1 + (block * 4)] =
-                            LMS_Ctrl_Packet_Rx->Data_field[1 + (block * 2)];
-                        LMS_Ctrl_Packet_Tx->Data_field[2 + (block * 4)] = (val >> 8) & 0xFF;
-                        LMS_Ctrl_Packet_Tx->Data_field[3 + (block * 4)] = val & 0xFF;
-                    }
-
-                    LMS_Ctrl_Packet_Tx->Header.Status = STATUS_COMPLETED_CMD;
+                    // Read all registers within a single SEN low period
+                    LMS_Ctrl_Packet_Tx->Header.Status =
+                        lms7002m_spi_read_burst(LMS_Ctrl_Packet_Rx->Data_field,
+                                                LMS_Ctrl_Packet_Rx->Header.Data_blocks,
+                                                LMS_Ctrl_Packet_Tx->Data_field,
+                                                (1 << LMS_Ctrl_Packet_Rx->Header.Periph_ID))
+                            ? STATUS_ERROR_CMD
+                            : STATUS_COMPLETED_CMD;
                     break;
                 }
                 // If val is neither 0 nor 1, fallthrough to default to indicate the function is not implemented.

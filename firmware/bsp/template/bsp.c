@@ -55,6 +55,16 @@ uint16_t lms7002m_spi_read(uint16_t addr, uint8_t periph_id)
 #error "lms7002m_spi_read not implemented"
 }
 
+int8_t lms7002m_spi_write_burst(const uint8_t *data, uint8_t count, uint8_t periph_id)
+{
+#error "lms7002m_spi_write_burst not implemented"
+}
+
+int8_t lms7002m_spi_read_burst(const uint8_t *addr, uint8_t count, uint8_t *out, uint8_t periph_id)
+{
+#error "lms7002m_spi_read_burst not implemented"
+}
+
 void lms8001_spi_write(uint16_t addr, uint16_t val, uint8_t periph_id)
 {
 #error "lms8001_spi_write not implemented"
