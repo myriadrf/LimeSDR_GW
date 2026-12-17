@@ -492,6 +492,18 @@ uint16_t lms7002m_spi_read(uint16_t addr, uint8_t periph_id)
     return -1;
 }
 
+int8_t lms7002m_spi_write_burst(const uint8_t *data, uint8_t count, uint8_t periph_id)
+{
+    // No LMS7's on HiPer board (never called, lms7002m_periph_id_check returns 2)
+    return 1;
+}
+
+int8_t lms7002m_spi_read_burst(const uint8_t *addr, uint8_t count, uint8_t *out, uint8_t periph_id)
+{
+    // No LMS7's on HiPer board (never called, lms7002m_periph_id_check returns 2)
+    return 1;
+}
+
 void lms8001_spi_write(uint16_t addr, uint16_t val, uint8_t periph_id)
 {
     lms_spi_write(addr, val, periph_id);
