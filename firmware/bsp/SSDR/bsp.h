@@ -42,7 +42,7 @@
 #define BSP_DEV_TYPE   LMS_DEV_SSDR
 #define BSP_HW_VER     2
 #define BSP_EXP_BOARD  EXP_BOARD_UNSUPPORTED
-#define BSP_FW_VER     11 // New main.c/bsp structure
+#define BSP_FW_VER     12 // 12: LMS7002M SPI burst write/read (11: new main.c/bsp structure)
 
 /* I2C Addresses */
 #define BSP_I2C_DAC_ADDR    0x4C
