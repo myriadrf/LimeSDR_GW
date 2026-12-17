@@ -43,7 +43,7 @@ extern uint16_t g_bsp_hw_ver;
 #define BSP_DEV_TYPE   LMS_DEV_XTRX
 #define BSP_HW_VER     g_bsp_hw_ver
 #define BSP_EXP_BOARD  EXP_BOARD_UNSUPPORTED
-#define BSP_FW_VER     12 // 12: RX auto phase search offset (AUTOPH_RX_OFFSET_DECIDEG)
+#define BSP_FW_VER     13 // 13: LMS7002M SPI burst write/read (12: RX auto phase search offset)
 
 /* Interface clock phase search */
 // The RX (DIQ2) auto phase search pattern (LMS7002M TSG DC 0xAAA/0x555) toggles every pin on
