@@ -6,6 +6,7 @@
  */
 
 #include "LMS.h"
+#include <stddef.h>
 
 void lms_spi_write(uint16_t addr, uint16_t val, uint32_t cs)
 {
@@ -39,15 +40,18 @@ static int8_t lms_spi_wait_done(void)
     return 0;
 }
 
-// Write 'count' LMS registers within a single SEN (CS) low period.
-// 'data' holds 4 bytes per register: addr[15:8], addr[7:0], val[15:8], val[7:0]
-// (same layout as the LMS64C CMD_LMS7002_WR data field).
-// CS is held low with the SPIMaster manual CS mode, and one 32-bit
-// address+data frame is sent per register. Returns 0 on success, 1 on timeout.
-int8_t lms_spi_write_burst(const uint8_t *data, uint8_t count, uint32_t cs)
+// Access 'count' LMS registers within a single SEN (CS) low period.
+// CS is held low with the SPIMaster manual CS mode, and one 32-bit address+data frame is sent per register.
+// Write (out == NULL): 'in' holds 4 bytes per register: addr[15:8], addr[7:0], val[15:8], val[7:0]
+//   (LMS64C CMD_LMS7002_WR data field layout).
+// Read (out != NULL): 'in' holds 2 bytes per register: addr[15:8], addr[7:0] (LMS64C CMD_LMS7002_RD
+//   request layout); 'out' receives 4 bytes per register: addr[15:8], addr[7:0], val[15:8], val[7:0]
+//   (CMD_LMS7002_RD reply layout), with the write bit cleared in the returned address.
+//   'in' and 'out' must not overlap.
+// Returns 0 on success, 1 on timeout.
+static int8_t lms_spi_burst(const uint8_t *in, uint8_t count, uint8_t *out, uint32_t cs)
 {
-    uint16_t cmd;
-    uint16_t dat;
+    uint32_t frame;
     int8_t ret = 0;
 
     if (count == 0)
@@ -59,14 +63,27 @@ int8_t lms_spi_write_burst(const uint8_t *data, uint8_t count, uint32_t cs)
     // Assert CS manually so it stays low between frames
     spimaster_cs_write((1 << CSR_SPIMASTER_CS_MODE_OFFSET) | cs);
 
-    for (uint8_t i = 0; i < count; i++) {
-        cmd = (1 << 15) | ((((uint16_t)data[4 * i] << 8) | data[4 * i + 1]) & 0x7fff);
-        dat = ((uint16_t)data[4 * i + 2] << 8) | data[4 * i + 3];
-        spimaster_mosi_write((uint32_t)cmd << 16 | dat);
+    while (count--) {
+        frame = (((uint32_t)in[0] << 24) | ((uint32_t)in[1] << 16)) & 0x7fff0000;
+        if (out == NULL) {
+            frame |= (1UL << 31) | ((uint32_t)in[2] << 8) | in[3];
+            in += 4;
+        } else {
+            in += 2;
+        }
+        spimaster_mosi_write(frame);
         spimaster_control_write(32 * SPI_LENGTH | SPI_START);
         if (lms_spi_wait_done()) {
             ret = 1;
             break;
+        }
+        if (out != NULL) {
+            frame |= spimaster_miso_read() & 0xffff;
+            out[0] = frame >> 24;
+            out[1] = frame >> 16;
+            out[2] = frame >> 8;
+            out[3] = frame;
+            out += 4;
         }
     }
 
@@ -75,44 +92,16 @@ int8_t lms_spi_write_burst(const uint8_t *data, uint8_t count, uint32_t cs)
     return ret;
 }
 
-// Read 'count' LMS registers within a single SEN (CS) low period.
-// 'addr' holds 2 bytes per register: addr[15:8], addr[7:0] (LMS64C CMD_LMS7002_RD request layout).
-// 'out' receives 4 bytes per register: addr[15:8], addr[7:0], val[15:8], val[7:0]
-// (LMS64C CMD_LMS7002_RD reply layout); the returned address has the write bit cleared.
-// 'addr' and 'out' must not overlap. Returns 0 on success, 1 on timeout.
+// Write 'count' LMS registers within a single SEN (CS) low period (see lms_spi_burst).
+int8_t lms_spi_write_burst(const uint8_t *data, uint8_t count, uint32_t cs)
+{
+    return lms_spi_burst(data, count, NULL, cs);
+}
+
+// Read 'count' LMS registers within a single SEN (CS) low period (see lms_spi_burst).
 int8_t lms_spi_read_burst(const uint8_t *addr, uint8_t count, uint8_t *out, uint32_t cs)
 {
-    uint16_t cmd;
-    uint16_t val;
-    int8_t ret = 0;
-
-    if (count == 0)
-        return 0;
-
-    if (lms_spi_wait_done())
-        return 1;
-
-    // Assert CS manually so it stays low between frames
-    spimaster_cs_write((1 << CSR_SPIMASTER_CS_MODE_OFFSET) | cs);
-
-    for (uint8_t i = 0; i < count; i++) {
-        cmd = (((uint16_t)addr[2 * i] << 8) | addr[2 * i + 1]) & 0x7fff;
-        spimaster_mosi_write((uint32_t)cmd << 16);
-        spimaster_control_write(32 * SPI_LENGTH | SPI_START);
-        if (lms_spi_wait_done()) {
-            ret = 1;
-            break;
-        }
-        val = spimaster_miso_read() & 0xffff;
-        out[4 * i + 0] = (cmd >> 8) & 0xff;
-        out[4 * i + 1] = cmd & 0xff;
-        out[4 * i + 2] = (val >> 8) & 0xff;
-        out[4 * i + 3] = val & 0xff;
-    }
-
-    // Release CS (back to automatic CS mode)
-    spimaster_cs_write(cs);
-    return ret;
+    return lms_spi_burst(addr, count, out, cs);
 }
 
 uint16_t lms_spi_read(uint16_t addr, uint32_t cs)
