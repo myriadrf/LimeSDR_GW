@@ -31,7 +31,7 @@
 #define BSP_DEV_TYPE   LMS_DEV_LIMESDR
 #define BSP_HW_VER     1
 #define BSP_EXP_BOARD  EXP_BOARD_UNKNOWN
-#define BSP_FW_VER     11 // New main.c/bsp structure
+#define BSP_FW_VER     12 // 12: LMS7002M SPI burst write/read (11: new main.c/bsp structure)
 
 /* LMS Specific IDs */
 #define BSP_MAX_ID_LMS7 1
