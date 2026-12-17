@@ -84,6 +84,11 @@ int8_t lms7002m_periph_id_check(uint8_t periph_id);
 int8_t lms8001_periph_id_check(uint8_t periph_id);
 void lms7002m_spi_write(uint16_t addr, uint16_t val, uint8_t periph_id);
 uint16_t lms7002m_spi_read(uint16_t addr, uint8_t periph_id);
+// Multi-register write/read in a single SEN low period (see lms_spi_write_burst/lms_spi_read_burst)
+#define BSP_HAS_LMS7002M_SPI_WRITE_BURST
+#define BSP_HAS_LMS7002M_SPI_READ_BURST
+int8_t lms7002m_spi_write_burst(const uint8_t *data, uint8_t count, uint8_t periph_id);
+int8_t lms7002m_spi_read_burst(const uint8_t *addr, uint8_t count, uint8_t *out, uint8_t periph_id);
 void lms8001_spi_write(uint16_t addr, uint16_t val, uint8_t periph_id);
 uint16_t lms8001_spi_read(uint16_t addr, uint8_t periph_id);
 
