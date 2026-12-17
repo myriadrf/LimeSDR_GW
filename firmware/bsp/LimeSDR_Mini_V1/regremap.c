@@ -70,9 +70,11 @@ bool readCSR(uint8_t *address, uint8_t *regdata_array)
     case 0x12:
         // value = limetop_fpgacfg_spi_ss_read();
         break;
+#ifdef WITH_LMS7002
     case 0x13:
         value = limetop_lms7002_top_lms1_read();
         break;
+#endif
     case 0x17:
         value = main_gpio_read();
         break;
