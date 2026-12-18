@@ -522,7 +522,7 @@ class BaseSoC(SoCCore):
             depth=16, dma_table_depth=256, split_size=4096 if with_host_tcd_rx else 2048,
             alignment=self.pcie_dma0.data_width // 8,
             max_channels=4 if with_host_tcd_rx else 16,
-            with_payload_commands=with_host_tcd_rx,
+            with_payload_commands=with_host_tcd_rx, with_abort=with_host_tcd_rx,
             payload_block_samples=1024 if with_host_tcd_rx else 0)
         self.bus.add_master(name="rx_host_tcd", master=self.rx_host_tcd.bus)
         self.comb += self.rx_host_tcd.child_retired.eq(
@@ -648,7 +648,9 @@ class BaseSoC(SoCCore):
                 self.rx_host_tcd.command.connect(rx.command),
                 self.rx_host_tcd.payload_iq12.eq(rx.active_iq12),
                 rx.child_retired.eq(self.rx_host_tcd.child_retired),
-                rx.flush_allowed.eq(~self.limetop.stream_start_controller.rx_en &
+                rx.abort.eq(self.rx_host_tcd.rx_abort), self.rx_host_tcd.rx_abort_ack.eq(rx.abort_ack),
+                rx.capture_inhibit.eq(self.rx_host_tcd.rx_capture_hold),
+                rx.flush_allowed.eq((~self.limetop.stream_start_controller.rx_en | self.rx_host_tcd.rx_capture_hold) &
                     ~self.rx_host_tcd.busy.status & ~self.pcie_dma0.writer.enable),
                 self.rx_metadata_irq.eq(rx.irq),
             ]

@@ -380,7 +380,7 @@ class BaseSoC(SoCCore):
                 dma_base=self.mem_map["csr"] + self.csr_map["pcie_dma0"] * self.csr.paging,
                 depth=16, dma_table_depth=256, split_size=4096,
                 alignment=32, max_channels=2,
-                with_payload_commands=True, payload_block_samples=1024)
+                with_payload_commands=True, payload_block_samples=1024, with_abort=True)
             self.bus.add_master(name="rx_host_tcd", master=host.bus)
             self.comb += host.child_retired.eq(
                 self.pcie_dma0.writer.table.source.valid & self.pcie_dma0.writer.table.source.ready)
@@ -473,7 +473,9 @@ class BaseSoC(SoCCore):
             rx = self.limetop.rxtx_top.rx_path
             self.comb += [host.command.connect(rx.command),
                 host.payload_iq12.eq(rx.active_iq12), rx.child_retired.eq(host.child_retired),
-                rx.flush_allowed.eq(~self.limetop.stream_start_controller.rx_en &
+                rx.abort.eq(host.rx_abort), host.rx_abort_ack.eq(rx.abort_ack),
+                rx.capture_inhibit.eq(host.rx_capture_hold),
+                rx.flush_allowed.eq((~self.limetop.stream_start_controller.rx_en | host.rx_capture_hold) &
                     ~host.busy.status & ~self.pcie_dma0.writer.enable)]
             name = "PCIE_DMA0_WRITER"
             index = sorted(self.msis).index(name)

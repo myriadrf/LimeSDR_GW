@@ -19,9 +19,9 @@ class FPGAHostDescriptorTable(LiteXModule):
     With with_payload_commands=True, an ordered, backpressured child command stream is provided
     for a separate channel payload scheduler. This module never separates or timestamps samples.
 
-    Fill parents in program mode, then optionally select loop mode while stopped. Disable drains
-    the active parent. Native child descriptors always use program mode. Fatal faults need reset
-    of the SoC; a data-starved transfer cannot be aborted through these CSRs.
+    Fill parents in program mode, then optionally select loop mode while stopped. RX abort-capable
+    builds default to abort-on-stop, quiescing the native writer and clearing descriptor/payload
+    state without more samples. Graceful drain remains selectable; other builds default to drain.
     """
 
     VERSION = 2
@@ -48,7 +48,11 @@ class FPGAHostDescriptorTable(LiteXModule):
                  split_size=2048, alignment=32, bus_timeout=1024,
                  max_channels=16, with_payload_commands=False, payload_block_samples=0,
                  load_only=False, capability_flags=0, tx_buffer_samples=0, tx_streaming=False,
-                 tx_buffer_slots=2):
+                 tx_buffer_slots=2, with_abort=False, abort_timeout=1 << 24):
+        if with_abort and (not with_payload_commands or tx_buffer_samples):
+            raise ValueError("RX abort requires RX payload commands")
+        if abort_timeout < 4:
+            raise ValueError("abort_timeout must be at least four clocks")
         if tx_buffer_samples and not 2 <= tx_buffer_slots <= 16:
             raise ValueError("TX buffer slots must be from 2 through 16")
         if not 2 <= depth <= 65535 or dma_table_depth < 1:
@@ -87,7 +91,8 @@ class FPGAHostDescriptorTable(LiteXModule):
         self.submit_status = CSRStatus(3, name="submit_status", description=
             "Bit 0: validation/copy busy. Bit 1: last submission accepted. Bit 2: last submission rejected.")
         self.level = CSRStatus(bits_for(depth), name="level")                      # 0x30
-        self.enable = CSRStorage(1, name="enable")                                # 0x34
+        self.enable = CSRStorage(1, reset=0, name="enable", write_from_dev=with_abort,
+            description="1=execute; write 0 to stop using STOP_MODE when supported, otherwise drain.")  # 0x34
         self.loop_prog_n = CSRStorage(1, name="loop_prog_n", write_from_dev=True)  # 0x38
         self.reset = CSRStorage(1, name="reset")                                  # 0x3c
         self.split_size = CSRStorage(24, reset=split_size, name="split_size")      # 0x40
@@ -101,6 +106,24 @@ class FPGAHostDescriptorTable(LiteXModule):
         self.child_completed = CSRStatus(32, name="child_completed")              # 0x60
         self.rejected = CSRStatus(32, name="rejected")                            # 0x64
         self.ring_size = CSRStatus(bits_for(depth), name="ring_size")              # 0x68
+        if with_abort:
+            self.stop_status = CSRStatus(8, name="stop_status", description=
+                "Bit0=stopped, bit1=aborting, bit2=abort done, bit3=abort failed; "
+                "bits7:4=failure stage (1=bus takeover, 2=disable, 3=idle, "
+                "4=program mode, 5=table reset, 6=RX flush).")  # 0x6c
+            self.stop_mode = CSRStorage(1, reset=0, name="stop_mode", description=
+                "0=abort (default), 1=graceful drain. Sampled on an ENABLE=0 write; "
+                "mode changes alone do not request stop or alter a stop in progress.")  # 0x70
+        enable = self.enable.storage[0]
+        abort_pending = Signal()
+        abort_busy = Signal()
+        abort_done = Signal()
+        abort_failed = Signal()
+        abort_stage = Signal(4)
+        cleanup = Signal()
+        self.rx_abort = Signal()       # Force reset until the RX flush handshake completes.
+        self.rx_capture_hold = Signal()  # Keep capture stopped until explicit restart.
+        self.rx_abort_ack = Signal()   # RX reset and acquisition-domain flush acknowledged.
         if tx_buffer_samples:
             self.timestamp_low = CSRStorage(32, name="timestamp_low")            # 0x6c
             self.timestamp_high = CSRStorage(32, name="timestamp_high")          # 0x70
@@ -153,7 +176,7 @@ class FPGAHostDescriptorTable(LiteXModule):
             if tx_streaming: layout += [("samples", 32)]
         self.fifo = fifo = ResetInserter()(stream.SyncFIFO(layout, depth))
         self.fsm = fsm = FSM(reset_state="OFF")
-        self.submit_fsm = sfsm = FSM(reset_state="IDLE")
+        self.submit_fsm = sfsm = ResetInserter()(FSM(reset_state="IDLE"))
         used_slots = Signal(depth)
         self.slot_encoder = encoder = PriorityEncoder(depth)
         self.comb += encoder.i.eq(~used_slots)
@@ -183,14 +206,15 @@ class FPGAHostDescriptorTable(LiteXModule):
         release_reserved = Signal()
         submission_failure = Signal(32)
         reset_requested = self.reset.re & self.reset.storage
-        stopped = ~self.enable.storage & fsm.ongoing("OFF")
-        reset_ok = reset_requested & stopped & ~submitting
+        stopped = ~enable & fsm.ongoing("OFF") & ~(abort_pending | abort_busy | abort_failed)
+        reset_ok = (reset_requested & stopped & ~submitting & ~abort_failed) | cleanup
+        self.comb += sfsm.reset.eq(abort_pending | abort_busy | abort_failed)
         if tx_streaming: self.comb += self.payload_reset.eq(reset_ok)
         mode_busy = self.loop_prog_n.re & (~stopped | submitting |
             (self.loop_prog_n.storage if tx_buffer_samples else Constant(0)))
         mode_changed = self.loop_prog_n.re & stopped & ~submitting & (self.loop_prog_n.storage != loop_mode)
-        recycling = fsm.ongoing("RECYCLE")
-        submit_request = self.submit.re & self.submit.storage
+        recycling = fsm.ongoing("RECYCLE") & ~abort_pending
+        submit_request = self.submit.re & self.submit.storage & ~(abort_pending | abort_busy | abort_failed)
         address_request = self.address_write.re & self.address_write.storage
         stage_writes = (self.channel_count.re | self.bytes_per_channel.re | self.flags.re |
                         self.address_index.re | self.address_high.re | self.address_low.re | address_request)
@@ -259,19 +283,20 @@ class FPGAHostDescriptorTable(LiteXModule):
         self.comb += [
             self.version.status.eq(3 if tx_streaming else self.VERSION),
             self.capabilities.status.eq(max_channels | (depth << 8) | (int(with_payload_commands) << 24) |
-                                        (int(load_only) << 31) | capability_flags),
+                                        (int(load_only) << 31) | (int(with_abort) << 25) | capability_flags),
             submitting.eq(~sfsm.ongoing("IDLE")),
             self.submit_status.status.eq(Cat(submitting, last_accepted, last_rejected)),
             self.addresses_written.status.eq(written),
             staging_wr.adr.eq(self.address_index.storage),
             staging_wr.dat_w.eq(Cat(self.address_low.storage, self.address_high.storage)),
-            staging_wr.we.eq(address_request & ~submitting & (self.address_index.storage < max_channels) & ~reset_requested),
+            staging_wr.we.eq(address_request & ~submitting & (self.address_index.storage < max_channels) &
+                ~reset_requested & ~(abort_pending | abort_busy | abort_failed)),
             staging_rd.adr.eq(validate_channel),
             addresses_wr.adr.eq(reserved_slot * max_channels + validate_channel),
             addresses_wr.dat_w.eq(staging_rd.dat_r),
             addresses_rd.adr.eq(active_slot * max_channels + channel),
-            self.loop_prog_n.we.eq(mode_busy),
-            self.loop_prog_n.dat_w.eq(loop_mode),
+            self.loop_prog_n.we.eq(mode_busy | cleanup),
+            self.loop_prog_n.dat_w.eq(Mux(cleanup, 0, loop_mode)),
             fifo.reset.eq(reset_ok),
             fifo.source.ready.eq(parent_done),
             fifo.sink.slot.eq(Mux(recycling, active_slot, reserved_slot)),
@@ -359,7 +384,7 @@ class FPGAHostDescriptorTable(LiteXModule):
             error_events.eq(submission_failure |
                 Mux(submitting & (stage_writes | submit_request), self.STAGING_BUSY, 0) |
                 Mux(address_request & ~submitting & (self.address_index.storage >= max_channels), self.BAD_INDEX, 0) |
-                Mux(self.enable.storage & bad_chunk, self.BAD_CHUNK, 0) |
+                Mux(enable & bad_chunk, self.BAD_CHUNK, 0) |
                 Mux(bus_failure, self.BUS_ERROR, 0) |
                 Mux(unexpected, self.UNEXPECTED_RETIRE, 0) |
                 Mux(reset_requested & ~reset_ok, self.RESET_BUSY, 0) |
@@ -367,7 +392,7 @@ class FPGAHostDescriptorTable(LiteXModule):
             self.level.status.eq(fifo.level + recycling),
             self.loop_status.status.eq(Mux(loop_mode, Cat(loop_index, loop_count), completed)),
             self.completed_total.status.eq(completed), self.ring_size.status.eq(ring_size),
-            self.busy.status.eq(~fsm.ongoing("OFF")),
+            self.busy.status.eq(~fsm.ongoing("OFF") | abort_pending | abort_busy | abort_failed),
             self.outstanding.status.eq(inflight),
             self.child_issued.status.eq(issued_count), self.child_completed.status.eq(retired_count),
             self.rejected.status.eq(rejected_count), self.errors.status.eq(error_bits),
@@ -387,11 +412,11 @@ class FPGAHostDescriptorTable(LiteXModule):
                 ).Elif(retire & ~issued, inflight.eq(inflight - 1)),
                 If(self.playback_retired if tx_buffer_samples else parent_done, completed.eq(completed + 1)),
             ),
-            If(bus_failure | unexpected, fatal.eq(1)),
+            If(cleanup, fatal.eq(0)).Elif(bus_failure | unexpected, fatal.eq(1)),
             If(reset_ok | mode_changed,
                 loop_index.eq(0), loop_count.eq(0), ring_size.eq(0)
             ).Else(
-                If(fsm.ongoing("OFF") & self.enable.storage & loop_mode, ring_size.eq(fifo.level)),
+                If(fsm.ongoing("OFF") & enable & loop_mode, ring_size.eq(fifo.level)),
                 If(parent_done & loop_mode,
                     If(loop_index == ring_size - 1,
                         loop_index.eq(0), loop_count.eq(loop_count + 1)
@@ -457,7 +482,10 @@ class FPGAHostDescriptorTable(LiteXModule):
             page_remaining.eq(4096 - next_address[:12]),
         ]
 
+        transaction_states = set()
+
         def transaction(name, offset, value, next_state, on_ack=(), read=False, condition=None):
+            transaction_states.add(name)
             actions = list(on_ack)
             if condition is None:
                 actions.append(NextState(name + "_GAP"))
@@ -473,7 +501,7 @@ class FPGAHostDescriptorTable(LiteXModule):
             fsm.act(name + "_GAP", If(fatal, NextState("FAULT")).Else(NextState(next_state)))
 
         fsm.act("OFF", If(fatal, NextState("FAULT")
-            ).Elif(self.enable.storage & ~reset_requested & ~Constant(int(load_only)), NextState("DMA_DISABLE")))
+            ).Elif(enable & ~reset_requested & ~Constant(int(load_only)), NextState("DMA_DISABLE")))
         transaction("DMA_DISABLE", self.DMA_ENABLE, 0, "DMA_IDLE")
         transaction("DMA_IDLE", self.DMA_ENABLE, 0, "DMA_RESET", read=True, condition=bus.dat_r[1])
         transaction("DMA_RESET", self.DMA_RESET, 1, "DMA_PROGRAM")
@@ -519,9 +547,9 @@ class FPGAHostDescriptorTable(LiteXModule):
                     (inflight == 0) & commands_drained,
                     NextValue(stream_cursor, skip_target), NextValue(block_offset, skip_bytes),
                     NextValue(remaining, parent_length-skip_bytes), NextState("NEW_BLOCK")))
-                admission = fsm.ongoing("IDLE") & self.enable.storage & fifo.source.valid & ~fatal
+                admission = fsm.ongoing("IDLE") & enable & fifo.source.valid & ~fatal
             else:
-                self.comb += [pc.valid.eq(fsm.ongoing("IDLE") & self.enable.storage &
+                self.comb += [pc.valid.eq(fsm.ongoing("IDLE") & enable &
                     fifo.source.valid & ~bad_chunk & ~fatal), pc.length.eq(fifo.source.length),
                     pc.channels.eq(fifo.source.channels), pc.timestamp.eq(fifo.source.timestamp),
                     pc.iq12.eq(fifo.source.iq12), pc.irq_disable.eq(fifo.source.irq_disable)]
@@ -532,7 +560,7 @@ class FPGAHostDescriptorTable(LiteXModule):
             parent_ready = Constant(1) if tx_streaming else pc.ready
         fsm.act("IDLE",
             If(fatal, NextState("FAULT")
-            ).Elif(~self.enable.storage,
+            ).Elif(~enable,
                 If(playback_pending == 0, NextState("DMA_STOP"))
             ).Elif(fifo.source.valid & ~bad_chunk & parent_ready,
                 NextValue(active, 1), NextValue(active_slot, fifo.source.slot),
@@ -586,3 +614,73 @@ class FPGAHostDescriptorTable(LiteXModule):
         transaction("STOP_IDLE", self.DMA_ENABLE, 0, "OFF", read=True,
                     condition=bus.dat_r[1], on_ack=[NextValue(armed, 0)])
         fsm.act("FAULT", NextState("FAULT"))
+
+        if with_abort:
+            # Interrupt only between Wishbone transactions. A pending stop must
+            # never withdraw a request before acknowledgement/error/timeout.
+            request = Signal()
+            # Accept explicit stop writes, including retries while disabled.
+            # Device-forced clearing of ENABLE must not request another abort.
+            self.comb += request.eq(~self.stop_mode.storage & ~enable &
+                self.enable.re & ~abort_pending & ~abort_busy)
+            self.sync += If(request, abort_pending.eq(1), abort_done.eq(0),
+                abort_failed.eq(0), abort_stage.eq(1))
+            for name in list(fsm.actions):
+                if name not in transaction_states:
+                    actions = fsm.actions[name]
+                    fsm.actions[name] = [If(abort_pending,
+                        NextValue(abort_pending, 0), NextValue(abort_busy, 1),
+                        NextState("ABORT_DISABLE")).Else(*actions)]
+
+            # Prevent software re-enabling execution during cleanup or failure.
+            self.comb += [self.enable.we.eq(abort_pending | abort_busy | abort_failed),
+                self.enable.dat_w.eq(0),
+                cleanup.eq(fsm.ongoing("ABORT_CLEAN")),
+                self.stop_status.status.eq(Cat(
+                    fsm.ongoing("OFF") & ~enable & ~abort_pending & ~abort_busy & ~abort_failed,
+                    abort_pending | abort_busy, abort_done, abort_failed, abort_stage))]
+            elapsed = Signal(max=abort_timeout)
+            expired = Signal()
+            self.comb += expired.eq(elapsed == abort_timeout - 1)
+            self.sync += If(abort_pending | abort_busy,
+                If(~expired, elapsed.eq(elapsed + 1))).Else(elapsed.eq(0))
+
+            def abort_transaction(name, offset, value, next_state, stage, read=False):
+                fsm.act(name,
+                    bus.cyc.eq(1), bus.stb.eq(1), bus.we.eq(not read), bus.sel.eq(0xf),
+                    bus.adr.eq((dma_base + offset) >> 2), bus.dat_w.eq(value),
+                    NextValue(abort_stage, stage),
+                    If(bus.err | (timeout & ~bus.ack), NextState("ABORT_FAILED")
+                    ).Elif(bus.ack,
+                        If(expired, NextState("ABORT_FAILED"))
+                        .Elif(Constant(int(read)) & ~bus.dat_r[1], NextState(name + "_GAP"))
+                        .Else(NextState(next_state))))
+                fsm.act(name + "_GAP", If(expired, NextState("ABORT_FAILED"))
+                    .Else(NextState(name)))
+
+            abort_transaction("ABORT_DISABLE", self.DMA_ENABLE, 0, "ABORT_IDLE_GAP", 2)
+            fsm.act("ABORT_IDLE_GAP", NextState("ABORT_IDLE"))
+            abort_transaction("ABORT_IDLE", self.DMA_ENABLE, 0, "ABORT_PROGRAM_GAP", 3, read=True)
+            fsm.act("ABORT_PROGRAM_GAP", NextState("ABORT_PROGRAM"))
+            abort_transaction("ABORT_PROGRAM", self.DMA_LOOP_PROG_N, 0, "ABORT_RESET_GAP", 4)
+            fsm.act("ABORT_RESET_GAP", NextState("ABORT_RESET"))
+            abort_transaction("ABORT_RESET", self.DMA_RESET, 1, "ABORT_CLEAN", 5)
+            fsm.act("ABORT_CLEAN",
+                NextValue(self.rx_abort, 1), NextValue(self.rx_capture_hold, 1),
+                NextValue(armed, 0), NextValue(active, 0),
+                NextValue(loop_mode, 0), NextValue(remaining, 0), NextValue(channel, 0),
+                NextValue(block_offset, 0), NextValue(fragment_remaining, 0),
+                NextValue(abort_stage, 6), NextState("ABORT_FLUSH"))
+            fsm.act("ABORT_FLUSH",
+                If(expired, NextState("ABORT_FAILED"))
+                .Elif(self.rx_abort_ack,
+                    NextValue(abort_busy, 0), NextValue(abort_done, 1),
+                    NextValue(self.rx_abort, 0), NextValue(abort_stage, 0), NextState("OFF")))
+            fsm.act("ABORT_FAILED", NextValue(abort_busy, 0),
+                NextValue(abort_failed, 1),
+                If(request, NextValue(abort_pending, 0), NextValue(abort_busy, 1),
+                    NextValue(abort_failed, 0), NextState("ABORT_DISABLE")))
+            # FLUSH now belongs to software again, but capture cannot resume
+            # until an explicit start. Failed aborts cannot restart execution.
+            self.sync += If(fsm.ongoing("OFF") & enable & ~abort_pending & ~abort_failed,
+                self.rx_capture_hold.eq(0), abort_done.eq(0))
