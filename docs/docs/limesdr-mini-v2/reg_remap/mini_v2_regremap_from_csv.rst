@@ -669,11 +669,11 @@ PLLCFG_EXT Registers (``0x0240`` - ``0x025F``)
      - Name
      - Description
    * - :ref:`0x0240 <mini_v2_reg_0240>`
-     - ``0x0001``
+     - ``0x0000``
      - ``tx_tap_status``
      - TX interface delay (FCLK1 DELAYF) readback status.
    * - :ref:`0x0241 <mini_v2_reg_0241>`
-     - ``0x0028``
+     - ``0x0000``
      - ``tx_tap``
      - TX interface delay (FCLK1 DELAYF) tap.
    * - :ref:`0x0242 <mini_v2_reg_0242>`
@@ -693,11 +693,11 @@ PLLCFG_EXT Registers (``0x0240`` - ``0x025F``)
      - \-
      - Reserved.
    * - :ref:`0x0248 <mini_v2_reg_0248>`
-     - ``0x0001``
+     - ``0x0000``
      - ``rx_tap_status``
      - RX interface delay (RX data input DELAYFs) readback status.
    * - :ref:`0x0249 <mini_v2_reg_0249>`
-     - ``0x0001``
+     - ``0x0000``
      - ``rx_tap``
      - RX interface delay (RX data input DELAYFs) tap.
    * - :ref:`0x024A <mini_v2_reg_024a>`
@@ -2954,7 +2954,7 @@ Address: ``0x0203`` | Default: ``0x0000`` | Access: R/W
 ``0x0240`` - tx_tap_status
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Address: ``0x0240`` | Default: ``0x0001`` | Access: R
+Address: ``0x0240`` | Default: ``0x0000`` | Access: R
 
 .. wavedrom::
 
@@ -2997,15 +2997,15 @@ Address: ``0x0240`` | Default: ``0x0001`` | Access: R
      - Bits 4:1 are set when an automatic search of this delay (TX, 0x0023 cnt_ind = 0011) reports done, and cleared when such a search is released (0x0023 phcfg_start back to 0) before it reports done, for example after a host timeout. Searches of the other delay leave them. Manual phase configuration is not supported (it does not move the delay and does not report done).
    * - ``[0]``
      - ``tap_valid``
-     - 1 = valid
-     - Always 1: the tap is known from power-up (0x0241).
+     - 0 = not yet available, 1 = valid
+     - 1 once 0x0241 holds the tap. The readback is taken in the LMS7002M RX interface clock domain: until the LMS7002M drives that clock (MCLK2, from its first configuration), 0x0240 to 0x024C read 0.
 
 .. _mini_v2_reg_0241:
 
 ``0x0241`` - tx_tap
 ^^^^^^^^^^^^^^^^^^^
 
-Address: ``0x0241`` | Default: ``0x0028`` | Access: R
+Address: ``0x0241`` | Default: ``0x0000`` | Access: R
 
 .. wavedrom::
 
@@ -3025,7 +3025,7 @@ Address: ``0x0241`` | Default: ``0x0028`` | Access: R
    * - ``[15:0]``
      - ``tap``
      -  
-     - Current FCLK1 DELAYF tap, 0 to 127 (about 25 ps per tap). Mini V2 has no PLL: the interface timing search moves ECP5 DELAYF delays, not a PLL phase. The gateware counts the delay control pulses: a delay reset (at the start of every search) loads 40, each step adds one tap, saturating at 127.
+     - Current FCLK1 DELAYF tap, 0 to 127 (about 25 ps per tap). Mini V2 has no PLL: the interface timing search moves ECP5 DELAYF delays, not a PLL phase. The gateware counts the delay control pulses: a delay reset loads 40 (also the tap after power-up), each step moves one tap up or down, within 0 to 127. Reads 0 while tap_valid (0x0240 bit 0) is 0.
 
 .. _mini_v2_reg_0242:
 
@@ -3079,7 +3079,7 @@ Address: ``0x0243`` | Default: ``0x0000`` | Access: R
    * - ``[15:0]``
      - ``win_min``
      -  
-     - First passing tap of the window found by the automatic search that set the current tap. The search sweeps up from 40. 0 when window_valid = 0.
+     - First passing tap of the window found by the automatic search that set the current tap. The search resets the delay, steps down to tap 0 and sweeps up to tap 127 (one compare per tap) until the end of the first passing window. 0 when window_valid = 0.
 
 .. _mini_v2_reg_0244:
 
@@ -3106,14 +3106,14 @@ Address: ``0x0244`` | Default: ``0x0000`` | Access: R
    * - ``[15:0]``
      - ``win_max``
      -  
-     - Last passing tap of that window (127 when the window reaches the end of the delay range). The search then sets the tap near the middle of the window. 0 when window_valid = 0.
+     - Last passing tap of that window (127 when the window reaches the end of the delay range). The search then sets the tap to the middle of the window, win_min + (win_max - win_min) / 2 rounded down. 0 when window_valid = 0.
 
 .. _mini_v2_reg_0248:
 
 ``0x0248`` - rx_tap_status
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Address: ``0x0248`` | Default: ``0x0001`` | Access: R
+Address: ``0x0248`` | Default: ``0x0000`` | Access: R
 
 .. wavedrom::
 
@@ -3156,15 +3156,15 @@ Address: ``0x0248`` | Default: ``0x0001`` | Access: R
      - Bits 4:1 are set when an automatic search of this delay (RX, any other 0x0023 cnt_ind, as LimeSuiteNG writes 0101) reports done, and cleared when such a search is released (0x0023 phcfg_start back to 0) before it reports done, for example after a host timeout. Searches of the other delay leave them. Manual phase configuration is not supported (it does not move the delay and does not report done).
    * - ``[0]``
      - ``tap_valid``
-     - 1 = valid
-     - Always 1: the tap is known from power-up (0x0249).
+     - 0 = not yet available, 1 = valid
+     - 1 once 0x0249 holds the tap. The readback is taken in the LMS7002M RX interface clock domain: until the LMS7002M drives that clock (MCLK2, from its first configuration), 0x0240 to 0x024C read 0.
 
 .. _mini_v2_reg_0249:
 
 ``0x0249`` - rx_tap
 ^^^^^^^^^^^^^^^^^^^
 
-Address: ``0x0249`` | Default: ``0x0001`` | Access: R
+Address: ``0x0249`` | Default: ``0x0000`` | Access: R
 
 .. wavedrom::
 
@@ -3184,7 +3184,7 @@ Address: ``0x0249`` | Default: ``0x0001`` | Access: R
    * - ``[15:0]``
      - ``tap``
      -  
-     - Current RX data input DELAYF (DIQ2 and ENABLE_IQSEL2, moved together) tap, 0 to 127 (about 25 ps per tap). Mini V2 has no PLL: the interface timing search moves ECP5 DELAYF delays, not a PLL phase. The gateware counts the delay control pulses: a delay reset (at the start of every search) loads 1, each step adds one tap, saturating at 127.
+     - Current RX data input DELAYF (DIQ2 and ENABLE_IQSEL2, moved together) tap, 0 to 127 (about 25 ps per tap). Mini V2 has no PLL: the interface timing search moves ECP5 DELAYF delays, not a PLL phase. The gateware counts the delay control pulses: a delay reset loads 1 (also the tap after power-up), each step moves one tap up or down, within 0 to 127. Reads 0 while tap_valid (0x0248 bit 0) is 0.
 
 .. _mini_v2_reg_024a:
 
@@ -3238,7 +3238,7 @@ Address: ``0x024B`` | Default: ``0x0000`` | Access: R
    * - ``[15:0]``
      - ``win_min``
      -  
-     - First passing tap of the window found by the automatic search that set the current tap. The search sweeps up from 1. 0 when window_valid = 0.
+     - First passing tap of the window found by the automatic search that set the current tap. The search resets the delay, steps down to tap 0 and sweeps up to tap 127 (one compare per tap) until the end of the first passing window. 0 when window_valid = 0.
 
 .. _mini_v2_reg_024c:
 
@@ -3265,4 +3265,4 @@ Address: ``0x024C`` | Default: ``0x0000`` | Access: R
    * - ``[15:0]``
      - ``win_max``
      -  
-     - Last passing tap of that window (127 when the window reaches the end of the delay range). The search then sets the tap near the middle of the window. 0 when window_valid = 0.
+     - Last passing tap of that window (127 when the window reaches the end of the delay range). The search then sets the tap to the middle of the window, win_min + (win_max - win_min) / 2 rounded down. 0 when window_valid = 0.
