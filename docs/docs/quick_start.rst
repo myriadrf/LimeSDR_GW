@@ -125,6 +125,29 @@ Replace ``<target>`` with the appropriate board target module name.
 
    - Run the build command from the **project root directory**.
 
+Graphical Build Tool (Experimental)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``build_gui.py`` provides a graphical front end for the same target scripts. It requires **PyQt6** in the
+Python that runs it, which does not have to be the one in ``.venv``. The targets always run in ``.venv``.
+
+.. code:: bash
+
+   python3 build_gui.py
+
+- **Prepare** generates the SoC and compiles the firmware without FPGA synthesis.
+- **Build bitstream** also runs the FPGA toolchain (``--build``).
+- **Program...** runs the selected load and flash options after a confirmation.
+- **Toolchain scripts...** sets the environment scripts to source for the selected target, such as
+  Vivado's ``settings64.sh``.
+
+Each tab is an argument group of the target script. Options without a group are shown under **Misc**.
+Options that differ from the target's defaults are highlighted, and the equivalent build command is shown.
+Options and toolchain scripts are saved for each target. Load and flash selections are not saved.
+
+Board-Specific Instructions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
 Detailed build, load, and flash instructions for each supported board are provided below:
 
 .. toctree::

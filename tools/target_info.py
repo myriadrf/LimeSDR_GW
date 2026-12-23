@@ -1,140 +1,117 @@
-import sys
-import os
-import json
+#!/usr/bin/env python3
+"""Print the command-line options of a LiteX target script as JSON.
+
+The target's own main() runs up to its parse_args() call, where the real argparse parser is
+captured and described. Nothing is built.
+
+stdout carries only the JSON document. Anything the target or its imports print goes to stderr.
+"""
+
 import argparse
 import importlib.util
+import json
+import os
+import sys
+import traceback
 
-# Store the original class
-OriginalArgumentParser = argparse.ArgumentParser
+REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# A simple class that will be used to replace ArgumentParser
-class SpyParser:
-    def __init__(self, *args, **kwargs):
-        self._actions = []
-        self._action_groups = []
-        self._defaults = {}
-        self.description = kwargs.get('description', '')
+# argparse's own group titles, which say nothing about the option.
+DEFAULT_GROUPS = ("options", "optional arguments", "positional arguments")
 
-    def add_argument(self, *args, **kwargs):
-        # Create a simple mock action
-        action = argparse.Action(args, kwargs.get('dest') or args[0].lstrip('-').replace('-', '_'), 
-                                 help=kwargs.get('help'), 
-                                 default=kwargs.get('default'),
-                                 choices=kwargs.get('choices'))
-        # Store type-like info
-        action.type = kwargs.get('type')
-        action.option_strings = [a for a in args if a.startswith('-')]
-        
-        # Determine if it's a bool
-        action._is_bool = kwargs.get('action') in ('store_true', 'store_false')
-        
-        self._actions.append(action)
-        return action
 
-    def add_argument_group(self, *args, **kwargs):
-        group = SpyParser(*args, **kwargs)
-        group.title = kwargs.get('title', args[0] if args else "Arguments")
-        self._action_groups.append(group)
-        # Link actions added to group back to main parser for simplicity in this mock
-        group.add_argument = lambda *a, **k: self.add_argument(*a, **k)
-        return group
-    
-    def add_mutually_exclusive_group(self, **kwargs):
-        return self.add_argument_group(title="Mutually Exclusive")
+class ParserCaptured(BaseException):
+    """Raised in place of argument parsing. Not an Exception, so targets do not swallow it."""
 
-    def set_defaults(self, **kwargs):
-        self._defaults.update(kwargs)
+    def __init__(self, parser):
+        super().__init__()
+        self.parser = parser
 
-    def parse_args(self, args=None, namespace=None):
-        # Instead of parsing, we emit the JSON and exit
-        actions_data = []
-        for action in self._actions:
-            # Extract group name
-            group_name = "Arguments"
-            for group in self._action_groups:
-                # In our mock, we didn't track which action belongs to which group properly,
-                # but we can improve it if needed. For now, let's just use the metadata we have.
-                pass
 
-            # Identify type
-            action_type = "string"
-            if getattr(action, '_is_bool', False):
-                action_type = "bool"
-            elif action.type == int:
-                action_type = "int"
-            elif action.type == float:
-                action_type = "float"
+def capture_parser(self, args=None, namespace=None):
+    raise ParserCaptured(self)
 
-            actions_data.append({
-                "dest": action.dest,
-                "flags": action.option_strings,
-                "help": action.help,
-                "default": self._defaults.get(action.dest, action.default),
-                "choices": action.choices,
-                "type": action_type,
-                "group": "Target options" # Default for LiteX
-            })
-        
-        print(json.dumps(actions_data, indent=2))
-        sys.exit(0)
 
-    def __getattr__(self, name):
-        # Return a mock for any other method
-        return lambda *args, **kwargs: None
+def describe_action(action, group, exclusive_group):
+    if isinstance(action, argparse.BooleanOptionalAction):
+        kind = "toggle"  # Has both --name and --no-name.
+    elif action.nargs == 0:
+        kind = "flag"    # Takes no value: either given or not.
+    elif action.type is int:
+        kind = "int"
+    elif action.type is float:
+        kind = "float"
+    else:
+        kind = "string"
+    return {
+        "dest"            : action.dest,
+        "flags"           : list(action.option_strings),
+        "help"            : None if action.help == argparse.SUPPRESS else action.help,
+        "default"         : None if action.default == argparse.SUPPRESS else action.default,
+        "choices"         : None if action.choices is None else list(action.choices),
+        "type"            : kind,
+        "nargs"           : action.nargs,
+        "group"           : group,
+        "exclusive_group" : exclusive_group,
+    }
 
-# Replace the standard ArgumentParser with our Spy
-argparse.ArgumentParser = SpyParser
 
-# Also try to patch LiteXArgumentParser if it's already imported or available
-try:
-    # Use a more careful approach to avoid circular imports during CPU discovery
-    import litex.build.parser
-    if hasattr(litex.build.parser, 'LiteXArgumentParser'):
-        OldLiteXParser = litex.build.parser.LiteXArgumentParser
-        class LiteXSpyParser(OldLiteXParser, SpyParser):
-            def parse_args(self, args=None, namespace=None):
-                return SpyParser.parse_args(self, args, namespace)
-        litex.build.parser.LiteXArgumentParser = LiteXSpyParser
-except Exception:
-    pass
+def describe_parser(parser):
+    groups = {}
+    for group in parser._action_groups:
+        title = (group.title or "").rstrip(":")
+        if title and title.lower() not in DEFAULT_GROUPS:
+            groups.update({id(action): title for action in group._group_actions})
+    exclusive = {}
+    for index, group in enumerate(parser._mutually_exclusive_groups):
+        exclusive.update({id(action): index for action in group._group_actions})
+    return [
+        describe_action(action, groups.get(id(action)), exclusive.get(id(action)))
+        for action in parser._actions
+        if action.option_strings and not isinstance(action, argparse._HelpAction)
+    ]
 
-def main():
-    if len(sys.argv) < 2:
-        print("Usage: target_info.py <target_script_path>")
-        sys.exit(1)
 
-    target_path = sys.argv[1]
-    if not os.path.exists(target_path):
-        print(f"Error: {target_path} not found")
-        sys.exit(1)
-
-    # Setup environment
-    sys.path.insert(0, os.getcwd())
-    
-    # Avoid the script actually doing anything besides defining main and calling it
-    # We mock sys.argv to be just the script name so parse_args() is called without issues
+def extract_options(target_path):
+    sys.path.insert(0, REPO_DIR)
     sys.argv = [target_path]
 
+    spec   = importlib.util.spec_from_file_location("target_module", target_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not hasattr(module, "main"):
+        raise RuntimeError(f"No main() function found in {target_path}")
+
+    argparse.ArgumentParser.parse_args       = capture_parser
+    argparse.ArgumentParser.parse_known_args = capture_parser
     try:
-        # Load the module
-        spec = importlib.util.spec_from_file_location("target_module", target_path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        
-        # Call main if it exists
-        if hasattr(module, "main"):
-            module.main()
-        else:
-            print(f"Error: No main() function found in {target_path}")
-            sys.exit(1)
-    except SystemExit:
-        # This is expected when parse_args() is called
-        pass
-    except Exception as e:
-        print(f"Error during extraction: {e}")
-        import traceback
+        module.main()
+    except ParserCaptured as captured:
+        return describe_parser(captured.parser)
+    raise RuntimeError(f"main() in {target_path} did not parse any arguments")
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: target_info.py <target_script_path>", file=sys.stderr)
+        return 2
+
+    # Keep the real stdout for the JSON and point fd 1 at stderr, for child processes too.
+    json_out = os.fdopen(os.dup(1), "w")
+    sys.stdout.flush()
+    os.dup2(2, 1)
+
+    try:
+        options = extract_options(sys.argv[1])
+    except (Exception, SystemExit):
         traceback.print_exc()
-        sys.exit(1)
+        return 1
+
+    with json_out:
+        json.dump(options, json_out, indent=2, default=str)
+        json_out.write("\n")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

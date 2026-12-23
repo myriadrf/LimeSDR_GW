@@ -23,7 +23,7 @@ Utilities for analyzing the results of LiteX builds and optimizing FPGA resource
 | Script | Function Description | Usage Example | Use Case |
 | :--- | :--- | :--- | :--- |
 | **`mem_analyzer.py`** | Parses ELF and MAP files from firmware builds to report memory region occupancy (BIOS, SRAM, RAM) and provides recommendations for optimal memory sizing. | `python3 tools/mem_analyzer.py <file.elf>` | Calculating the minimum required memory sizes to save FPGA BRAM resources while ensuring firmware stability. |
-| **`target_info.py`** | Mocks the `argparse` module to extract SoC metadata (CSR addresses, constants, and memory maps) from LiteX target scripts into a JSON format. | *Internal utility* | Used by build_gui.py to extract build arguments from build scripts.
+| **`target_info.py`** | Runs a LiteX target script up to its `parse_args()` call and prints the command-line options as JSON (flags, types, defaults, choices, groups). Output printed by the target itself goes to stderr. | *Internal utility* | Used by `build_gui.py` to read the options of each target. |
 | **`patches.py`** | A library of monkey-patches for LiteX and Migen that allows fine-grained control over Verilog generation by injecting Verilog attributes into memory declarations. | *Imported as a library* | Forcing the use of distributed RAM (LUTRAM) for specific small buffers that LiteX might otherwise put in Block RAM. |
 | **`litex_manager.py`** | Manages LiteX environment variables, repository paths, and dependency versions. Supports cloning, installing in editable mode, and "freezing" dependencies to a config file. | *Internal utility* | Keeping developer environments synchronized with the specific LiteX/Migen versions used by the project. |
 
