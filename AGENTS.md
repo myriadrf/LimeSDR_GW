@@ -52,7 +52,7 @@ These instructions do not override tool-level access controls. Ask for approval 
 Agent-specific build notes (not covered in user docs):
 
 - Running `python3 -m boards.targets.<target>` without `--build` runs the prepare pass only (SoC elaboration, CSR/header generation and firmware compilation without vendor synthesis); use it as a fast check, and check `--help` for current target options.
-- `--load` and `--flash*` program hardware and require approval.
+- `--load` and `--flash*` program hardware and require approval. Without `--build` or `--doc` they skip the prepare pass and use the existing images.
 - `firmware/env.mak` and in-tree firmware build outputs belong to whichever target ran last; re-run the prepare pass before standalone firmware builds or when switching boards.
 - Every target run regenerates tracked files under `docs/docs/<board>/litex_doc/`, and `--build` overwrites tracked release files in `bitstream/<Board>/`. Check `git status` afterward and do not keep unintended changes; updating release artifacts requires approval.
 - Root-level generated or scratch files (`csr.csv`, `soc_structure.json`, `analyzer.csv`, `*.vcd`, `build/`, `build_logs/`) are not sources. Do not commit them.

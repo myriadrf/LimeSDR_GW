@@ -19,6 +19,7 @@ from litex.gen import *
 from litex.gen.genlib.misc import WaitTimer
 
 from boards.platforms import limesdr_mini_v2_platform as limesdr_mini_v2
+from boards.programming import is_program_only, get_gateware_dir, require_image
 
 from litex.soc.interconnect         import stream
 from litex.soc.interconnect.csr     import *
@@ -131,6 +132,13 @@ class _CRG(LiteXModule):
         # LMK_CLK
         self.comb += self.cd_lmk.clk.eq(self.lmk_clk)
 
+# Platform -----------------------------------------------------------------------------------------
+
+def get_platform(toolchain):
+    platform      = limesdr_mini_v2.Platform(toolchain=toolchain)
+    platform.name = "limesdr_mini_v2"
+    return platform
+
 # BaseSoC ------------------------------------------------------------------------------------------
 
 class BaseSoC(SoCCore):
@@ -180,8 +188,7 @@ class BaseSoC(SoCCore):
                 raise ValueError("SPI Flash is not supported with the Diamond toolchain (HDL implementation issues).")
 
         # Platform ---------------------------------------------------------------------------------
-        platform             = limesdr_mini_v2.Platform(toolchain=toolchain)
-        platform.name        = "limesdr_mini_v2"
+        platform = get_platform(toolchain=toolchain)
         platform.vhd2v_force = True
         if toolchain == "diamond":
             platform.toolchain.additional_ldf_commands += ["prj_strgy set_value -strategy Strategy1 syn_vhdl2008=True"] # Enable VHDL-2008 support.
@@ -506,8 +513,13 @@ def main():
 
     args = parser.parse_args()
 
+    platform = get_platform(args.toolchain)
+
+    # Only program the existing images: skip SoC elaboration, firmware build and documentation.
+    program_only = is_program_only(args)
+
     # Build SoC.
-    for run in range(2):
+    for run in range(0 if program_only else 2):
         prepare = (run == 0)
         build   = ((run == 1) & args.build)
         # SoC.
@@ -571,30 +583,33 @@ def main():
         else:
             os.system(f"./tools/limesdr_mini_v2_bitstream.py")
 
+    user = os.path.join(get_gateware_dir(platform), platform.name + ".bit")
+
     # Load Bistream.
     if args.load:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.load_bitstream(builder.get_bitstream_filename(mode="sram", ext=".bit"))
+        prog = platform.create_programmer(cable=args.cable)
+        prog.load_bitstream(require_image(user))
 
     # Flash Bitstreams (User + Golden).
     if args.flash:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.flash(0, "bitstream/LimeSDR_Mini_V2/limesdr_mini_v2.mcs")
+        prog = platform.create_programmer(cable=args.cable)
+        prog.flash(0, require_image("bitstream/LimeSDR_Mini_V2/limesdr_mini_v2.mcs"))
 
     # Flash Golden Bitstream.
     if args.flash_golden:
-        golden = f"bitstream/LimeSDR_Mini_V2/{soc.platform.name}_golden.bit"
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.flash(0x00140000, golden)
+        golden = f"bitstream/LimeSDR_Mini_V2/{platform.name}_golden.bit"
+        prog = platform.create_programmer(cable=args.cable)
+        prog.flash(0x00140000, require_image(golden))
 
     # Flash User Bitstream.
     if args.flash_user:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.flash(0, builder.get_bitstream_filename(mode="sram", ext=".bit"))
+        prog = platform.create_programmer(cable=args.cable)
+        prog.flash(0, require_image(user))
 
     # Generate Litex Documentation files and if --doc option is used build also
-    build_name = soc.build_name.replace("_", "-")
-    soc.generate_documentation(build_name, build_html=args.doc)
+    if not program_only:
+        build_name = soc.build_name.replace("_", "-")
+        soc.generate_documentation(build_name, build_html=args.doc)
 
 if __name__ == "__main__":
     main()

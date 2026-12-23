@@ -17,6 +17,7 @@ from migen.genlib.resetsync import AsyncResetSynchronizer
 from litex.gen import *
 
 from boards.platforms import limesdr_mini_v1_platform as limesdr_mini_v1
+from boards.programming import is_program_only, require_image
 
 from litex.soc.interconnect         import stream
 from litex.soc.interconnect.csr     import *
@@ -108,6 +109,13 @@ class _CRG(LiteXModule):
         # LMK_CLK
         self.comb += self.cd_lmk.clk.eq(self.lmk_clk)
 
+# Platform -----------------------------------------------------------------------------------------
+
+def get_platform(toolchain):
+    platform      = limesdr_mini_v1.Platform(toolchain=toolchain)
+    platform.name = "limesdr_mini_v1"
+    return platform
+
 # BaseSoC ------------------------------------------------------------------------------------------
 
 class BaseSoC(SoCCore):
@@ -147,8 +155,7 @@ class BaseSoC(SoCCore):
         **kwargs):
 
         # Platform ---------------------------------------------------------------------------------
-        platform             = limesdr_mini_v1.Platform(toolchain=toolchain)
-        platform.name        = "limesdr_mini_v1"
+        platform = get_platform(toolchain=toolchain)
         platform.vhd2v_force = False
         platform.dense_ram_packing = dense_ram_packing
         platform.add_platform_command("set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008") # Enable VHDL-2008 support.
@@ -524,6 +531,8 @@ def main():
 
     args = parser.parse_args()
 
+    platform = get_platform(args.toolchain)
+
     # User image: larger USB stream buffers (~233 us TX underrun tolerance); the 4 KB SRAM and
     # 4-deep UART FIFOs free the M9K they need (61/61 M9K). Golden image keeps the original layout.
     defaults = USER_IMG_DEFAULTS if not args.golden else GOLDEN_IMG_DEFAULTS
@@ -534,8 +543,15 @@ def main():
     cpu_firmware = "firmware/firmware" + {True: ".bin", False: ".hex"}[args.golden]
     cpu_firmware = os.path.join(os.path.abspath(os.path.dirname(".")), cpu_firmware)
 
+    output_dir = os.path.abspath(os.path.join("build", platform.name))
+    if args.golden:
+        output_dir = output_dir + "_golden"
+
+    # Only program the existing images: skip SoC elaboration, firmware build and documentation.
+    program_only = is_program_only(args)
+
     # Build SoC.
-    for run in range(2):
+    for run in range(0 if program_only else 2):
         prepare = (run == 0)
         build   = ((run == 1) & args.build)
         # SoC.
@@ -569,9 +585,6 @@ def main():
             soc.print_soc_hierarchy_json()
 
         # Builder.
-        output_dir = os.path.abspath(os.path.join("build", soc.platform.name))
-        if args.golden:
-            output_dir = output_dir + "_golden"
         builder = Builder(soc, output_dir=output_dir, csr_csv="csr.csv", bios_console="lite", libc_mode="full")
         builder.build(run=build)
         # Generate SoC netlist JSON, connections are only complete once the SoC has been built.
@@ -603,14 +616,28 @@ def main():
 
     # Prepare pof/rpd files.
     # TODO: add logic so that image generation could use a prebuilt gold image if possible, or requested
-    if os.path.exists(os.path.join(output_dir + "_golden", "gateware/limesdr_mini_v1.sof")):
-        os.system("quartus_cpf -c gateware/gen_pof_file.cof")
-        os.system("quartus_cpf -c -q 25MHz -g 3.3 -n p bitstream/LimeSDR_Mini_V1/LimeSDR-Mini_lms7_trx_HW_1.2.pof bitstream/LimeSDR_Mini_V1/LimeSDR-Mini_lms7_trx_HW_1.2.svf")
+    golden_sof = os.path.join(output_dir + "_golden", "gateware/limesdr_mini_v1.sof")
+    if os.path.exists(golden_sof):
+        image    = "bitstream/LimeSDR_Mini_V1/LimeSDR-Mini_lms7_trx_HW_1.2"
+        user_sof = os.path.join(output_dir, "gateware/limesdr_mini_v1.sof")
+        if args.flash:
+            require_image(user_sof)
+
+        # When only programming, convert again only if the golden or user bitstream is newer.
+        def is_outdated():
+            sof_time = max(os.path.getmtime(user_sof), os.path.getmtime(golden_sof))
+            return not os.path.exists(image + ".svf") or os.path.getmtime(image + ".svf") < sof_time
+
+        if not program_only or is_outdated():
+            if os.system("quartus_cpf -c gateware/gen_pof_file.cof") == 0:
+                os.system(f"quartus_cpf -c -q 25MHz -g 3.3 -n p {image}.pof {image}.svf")
 
         # Flash Bitstream.
         if args.flash:
-            prog = soc.platform.create_programmer(cable=args.cable)
-            prog.flash(0, "bitstream/LimeSDR_Mini_V1/LimeSDR-Mini_lms7_trx_HW_1.2.svf")
+            if is_outdated():
+                sys.exit(f"Error: {image}.svf is older than the bitstreams, check the quartus_cpf conversion.")
+            prog = platform.create_programmer(cable=args.cable)
+            prog.flash(0, image + ".svf")
 
     else:
         print("RPD/POF: Disabled. Missing Golden bitstream")
@@ -619,8 +646,9 @@ def main():
             print("Can't flash bitstream: Please build golden before.")
 
     # Generate Litex Documentation files and if --doc option is used build also
-    build_name = soc.build_name.replace("_", "-")
-    soc.generate_documentation(build_name, build_html=args.doc)
+    if not program_only:
+        build_name = soc.build_name.replace("_", "-")
+        soc.generate_documentation(build_name, build_html=args.doc)
 
 if __name__ == "__main__":
     main()

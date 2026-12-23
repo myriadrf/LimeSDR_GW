@@ -35,6 +35,7 @@ from litex.gen import *
 from litex.soc.interconnect import stream
 
 from boards.platforms import limesdr_usb_platform as limesdr_usb
+from boards.programming import is_program_only, require_image
 
 from litex.soc.integration.soc_core import *
 from litex.soc.integration.builder  import *
@@ -105,6 +106,13 @@ class _CRG(LiteXModule):
         self.clk_si7 = platform.request("SI_CLK", 7)
         self.comb += self.cd_si7.clk.eq(self.clk_si7)
 
+# Platform -----------------------------------------------------------------------------------------
+
+def get_platform(diq1_slow_pins=None):
+    platform      = limesdr_usb.Platform(diq1_slow_pins=diq1_slow_pins)
+    platform.name = "limesdr_usb"
+    return platform
+
 # BaseSoC ------------------------------------------------------------------------------------------
 
 class BaseSoC(SoCCore):
@@ -126,8 +134,7 @@ class BaseSoC(SoCCore):
                  ctrl_poll_skip    = 0,
                  ep01_idle_skip    = 0,
                  diq1_slow_pins    = None):
-        platform = limesdr_usb.Platform(diq1_slow_pins=diq1_slow_pins)
-        platform.name        = "limesdr_usb"
+        platform = get_platform(diq1_slow_pins=diq1_slow_pins)
         # Builds without DDR (--no-ddr): denser RAM packing (16-deep buffers in logic, 256 x 36
         # stream FIFO blocks, PPSDO ROM max_depth); see limesdr_usb_platform.get_verilog().
         platform.dense_ram_packing = no_ddr
@@ -506,8 +513,13 @@ def main():
 
     args = parser.parse_args()
 
+    platform = get_platform()
+
+    # Only program the existing images: skip SoC elaboration, firmware build and documentation.
+    program_only = is_program_only(args)
+
     # Build SoC.
-    for run in range(2):
+    for run in range(0 if program_only else 2):
         prepare = (run == 0)
         build   = ((run == 1) & args.build)
         
@@ -622,16 +634,17 @@ def main():
         print("Bitstream generation completed.")
 
     if args.load:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.load_bitstream("bitstream/LimeSDR_USB/LimeSDR-USB_lms7_trx.svf")
+        prog = platform.create_programmer(cable=args.cable)
+        prog.load_bitstream(require_image("bitstream/LimeSDR_USB/LimeSDR-USB_lms7_trx.svf"))
 
     if args.flash:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.flash(0, "bitstream/LimeSDR_USB/LimeSDR-USB_lms7_trx_flash.svf")
+        prog = platform.create_programmer(cable=args.cable)
+        prog.flash(0, require_image("bitstream/LimeSDR_USB/LimeSDR-USB_lms7_trx_flash.svf"))
 
     # Generate Litex Documentation files and if --doc option is used build also
-    build_name = soc.build_name.replace("_", "-")
-    soc.generate_documentation(build_name, build_html=args.doc)
+    if not program_only:
+        build_name = soc.build_name.replace("_", "-")
+        soc.generate_documentation(build_name, build_html=args.doc)
 
 if __name__ == "__main__":
     main()

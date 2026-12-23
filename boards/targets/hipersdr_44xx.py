@@ -37,6 +37,7 @@ from migen.genlib.resetsync import AsyncResetSynchronizer
 
 from boards.platforms import hipersdr_44xx_platform
 from boards.platforms import hipersdr_44xx_v2_platform
+from boards.programming import is_program_only, get_gateware_dir, require_image, require_firmware
 
 from litex.soc.interconnect.csr import *
 from litex.soc.interconnect     import stream
@@ -229,6 +230,16 @@ class periphcfg_csr(LiteXModule):
         self.PERIPH_SEL             = CSRStorage(16, reset=0)
 
 
+# Platform -----------------------------------------------------------------------------------------
+
+def get_platform(board):
+    platform = {
+        "hipersdr_44xx"         : hipersdr_44xx_platform.Platform(),
+        "hipersdr_44xx_v2"      : hipersdr_44xx_v2_platform.Platform(),
+    }[board]
+    platform.name = "hipersdr_44xx"
+    return platform
+
 # BaseSoC -----------------------------------------------------------------------------------------
 
 class BaseSoC(SoCCore):
@@ -281,17 +292,13 @@ class BaseSoC(SoCCore):
     ):
 
         # Platform ---------------------------------------------------------------------------------
-        platform = {
-            "hipersdr_44xx"         : hipersdr_44xx_platform.Platform(),
-            "hipersdr_44xx_v2"      : hipersdr_44xx_v2_platform.Platform(),
-        }[board]
+        platform = get_platform(board)
 
         if gold_img:
             platform.toolchain.additional_commands += platform.gold_img_commands
         else:
             platform.toolchain.additional_commands += platform.user_img_commands
 
-        platform.name        = "hipersdr_44xx"
         platform.vhd2v_force = False
 
         # Enable Compressed Instructions.
@@ -1040,8 +1047,14 @@ def main():
 
     args = parser.parse_args()
 
+    platform            = get_platform(args.board)
+    bistream_output_dir = "bitstream/{}".format(platform.name)
+
+    # Only program the existing images: skip SoC elaboration, firmware build and documentation.
+    program_only = is_program_only(args)
+
     # Build SoC.
-    for run in range(2):
+    for run in range(0 if program_only else 2):
         prepare = (run == 0)
         build   = ((run == 1) & args.build)
         # SoC.
@@ -1102,39 +1115,43 @@ def main():
                 f.write("BSP_PROJECT_DIR=bsp/HiperSDR_44xx\n")
             subprocess.run(["make", "clean", "all"], cwd="firmware", check=True)
             # os.system(f"cd firmware/hiper/ && make BUILD_DIR={builder.output_dir} TARGET={soc.platform.name.upper()} LINKER={linker} clean all")
-            bistream_output_dir = "bitstream/{}".format(soc.get_build_name())
             if not os.path.exists(bistream_output_dir):
                 os.makedirs(bistream_output_dir)
 
+    # Check the firmware before programming anything.
+    if args.flash_boot and args.flash:
+        firmware = require_firmware(platform)
+
     # Load Bistream.
     if args.load:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.load_bitstream(os.path.join(builder.gateware_dir, soc.build_name + ".bit"))
+        prog = platform.create_programmer(cable=args.cable)
+        prog.load_bitstream(require_image(os.path.join(get_gateware_dir(platform), platform.name + ".bit")))
 
     # Flash Bitstream.
     ## Note: enable_quad option is needed because, bitstream is generated with SPIx4 config mode
     if args.flash:
         if args.gold:
-            prog = soc.platform.create_programmer(cable=args.cable)
-            prog.flash(0, os.path.join(bistream_output_dir, soc.build_name + "_golden" + ".bin"))
+            prog = platform.create_programmer(cable=args.cable)
+            prog.flash(0, require_image(os.path.join(bistream_output_dir, platform.name + "_golden" + ".bin")))
         else: #user img
             # TODO: move user img address to a global variable somewhere instead of hardcoding
-            prog = soc.platform.create_programmer(cable=args.cable)
+            prog = platform.create_programmer(cable=args.cable)
             #prog.flash("0x00220000", os.path.join(bistream_output_dir, soc.build_name + "_user" + ".bin"), verbose_level="2", enable_quad=True)
-            prog.flash("0x00500000", os.path.join(bistream_output_dir, soc.build_name + "_user" + ".bin"),
+            prog.flash("0x00500000", require_image(os.path.join(bistream_output_dir, platform.name + "_user" + ".bin")),
                        verbose_level="2")
 
     # Flash Firmware.
     if args.flash_boot and args.flash:
         from litex.soc.software.crcfbigen import insert_crc
-        insert_crc("firmware/firmware.bin", fbi_mode=True, o_filename="firmware/firmware.fbi", little_endian=True)
-        prog = soc.platform.create_programmer(cable=args.cable)
+        insert_crc(firmware, fbi_mode=True, o_filename="firmware/firmware.fbi", little_endian=True)
+        prog = platform.create_programmer(cable=args.cable)
         prog.flash(args.firmware_flash_offset, "firmware/firmware.fbi")
 
 
     # Generate Litex Documentation files and if --doc option is used build also
-    build_name = soc.build_name.replace("_", "-")
-    soc.generate_documentation(build_name, build_html=args.doc)
+    if not program_only:
+        build_name = soc.build_name.replace("_", "-")
+        soc.generate_documentation(build_name, build_html=args.doc)
 
 if __name__ == "__main__":
     main()

@@ -39,6 +39,12 @@ Available Build Options
 
 .. note::
 
+   Without ``--build``, the ``--load`` and ``--flash`` options program only the existing
+   image files. The SoC is not elaborated and the firmware is not rebuilt, so other build options
+   have no effect. Adding ``--doc`` still elaborates the SoC.
+
+.. note::
+
    **Build Constraints & Mutual Exclusivity:**
 
    - ``--with-jtagbone`` and ``--with-cpu-debug`` are mutually exclusive because the Intel Cyclone IV FPGA provides only a single Virtual JTAG (``sld_virtual_jtag``) hardware IP instance.

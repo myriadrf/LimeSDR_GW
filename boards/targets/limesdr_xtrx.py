@@ -19,6 +19,7 @@ from migen.genlib.cdc import MultiReg
 from litex.gen import *
 
 from boards.platforms import limesdr_xtrx_platform, fairwaves_xtrx_platform
+from boards.programming import is_program_only, get_gateware_dir, require_image, require_firmware
 
 from litex.soc.interconnect     import stream
 from litex.soc.interconnect.csr import *
@@ -137,6 +138,17 @@ class periphcfg_csr(LiteXModule):
         self.PERIPH_EN              = CSRStorage(16, reset=0)
         self.PERIPH_SEL             = CSRStorage(16, reset=0)
 
+# Platform -----------------------------------------------------------------------------------------
+
+def get_platform(board):
+    platform = {
+        "fairwaves_cs"  : fairwaves_xtrx_platform.Platform(variant="xc7a35t"),
+        "fairwaves_pro" : fairwaves_xtrx_platform.Platform(variant="xc7a50t"),
+        "limesdr"       : limesdr_xtrx_platform.Platform()
+    }[board]
+    platform.name = "limesdr_xtrx"
+    return platform
+
 # BaseSoC -----------------------------------------------------------------------------------------
 
 class BaseSoC(SoCCore):
@@ -183,18 +195,13 @@ class BaseSoC(SoCCore):
         firmware_flash_offset = 0x220000,
     ):
         # Platform ---------------------------------------------------------------------------------
-        platform = {
-            "fairwaves_cs"  : fairwaves_xtrx_platform.Platform(variant="xc7a35t"),
-            "fairwaves_pro" : fairwaves_xtrx_platform.Platform(variant="xc7a50t"),
-            "limesdr"       : limesdr_xtrx_platform.Platform()
-        }[board]
+        platform = get_platform(board)
 
         if gold_img:
             platform.toolchain.additional_commands += platform.gold_img_commands
         else:
             platform.toolchain.additional_commands += platform.user_img_commands
 
-        platform.name        = "limesdr_xtrx"
         platform.vhd2v_force = False
 
         # Enable Compressed Instructions.
@@ -681,8 +688,14 @@ def main():
 
     args = parser.parse_args()
 
+    platform            = get_platform(args.board)
+    bistream_output_dir = "bitstream/LimeSDR_XTRX"
+
+    # Only program the existing images: skip SoC elaboration, firmware build and documentation.
+    program_only = is_program_only(args)
+
     # Build SoC.
-    for run in range(2):
+    for run in range(0 if program_only else 2):
         prepare = (run == 0)
         build   = ((run == 1) & args.build)
         # SoC.
@@ -734,37 +747,41 @@ def main():
                 f.write(f"LINKER={linker}\n")
                 f.write("BSP_PROJECT_DIR=bsp/LimeSDR_XTRX\n")
             os.system(f"cd firmware && make clean all")
-            bistream_output_dir = "bitstream/LimeSDR_XTRX"
             if not os.path.exists(bistream_output_dir):
                 os.makedirs(bistream_output_dir)
 
+    # Check the firmware before programming anything.
+    if args.flash_boot and args.flash:
+        firmware = require_firmware(platform)
+
     # Load Bistream.
     if args.load:
-        prog = soc.platform.create_programmer(cable=args.cable)
-        prog.load_bitstream(os.path.join(builder.gateware_dir, soc.build_name + ".bit"))
+        prog = platform.create_programmer(cable=args.cable)
+        prog.load_bitstream(require_image(os.path.join(get_gateware_dir(platform), platform.name + ".bit")))
 
     # Flash Bitstream.
     ## Note: enable_quad option is needed because, bitstream is generated with SPIx4 config mode
     if args.flash:
         if args.gold:
-            prog = soc.platform.create_programmer(cable=args.cable)
-            prog.flash(0, os.path.join(bistream_output_dir, "LimeSDR_XTRX" + "_golden" + ".bin"), enable_quad=True)
+            prog = platform.create_programmer(cable=args.cable)
+            prog.flash(0, require_image(os.path.join(bistream_output_dir, "LimeSDR_XTRX" + "_golden" + ".bin")), enable_quad=True)
         else: #user img
             # TODO: move user img address to a global variable somewhere instead of hardcoding
-            prog = soc.platform.create_programmer(cable=args.cable)
-            prog.flash(0X00220000, os.path.join(bistream_output_dir, "LimeSDR_XTRX" + "_user" + ".bin"), enable_quad=True)
+            prog = platform.create_programmer(cable=args.cable)
+            prog.flash(0X00220000, require_image(os.path.join(bistream_output_dir, "LimeSDR_XTRX" + "_user" + ".bin")), enable_quad=True)
 
     # Flash Firmware.
     if args.flash_boot and args.flash:
         from litex.soc.software.crcfbigen import insert_crc
-        insert_crc("firmware/firmware.bin", fbi_mode=True, o_filename="firmware/firmware.fbi", little_endian=True)
-        prog = soc.platform.create_programmer(cable=args.cable)
+        insert_crc(firmware, fbi_mode=True, o_filename="firmware/firmware.fbi", little_endian=True)
+        prog = platform.create_programmer(cable=args.cable)
         prog.flash(args.firmware_flash_offset, "firmware/firmware.fbi")
 
 
     # Generate Litex Documentation files and if --doc option is used build also
-    build_name = soc.build_name.replace("_", "-")
-    soc.generate_documentation(build_name, build_html=args.doc)
+    if not program_only:
+        build_name = soc.build_name.replace("_", "-")
+        soc.generate_documentation(build_name, build_html=args.doc)
 
 if __name__ == "__main__":
     main()

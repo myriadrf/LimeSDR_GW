@@ -30,6 +30,13 @@ Available Build Options
 - ``--with-uartbone``: Enable UARTBone in the design.
 - ``--cable <cable>``: Specify the programming cable, if required by the selected flash flow.
 
+.. note::
+
+   Without ``--build``, the ``--flash`` option programs only the existing
+   image files. The SoC is not elaborated and the firmware is not rebuilt, so other build options
+   have no effect. Adding ``--doc`` still elaborates the SoC.
+   The combined golden and user image is converted again only if one of the bitstreams is newer.
+
 USB streaming buffer options. The user image defaults hold about 233 us of TX samples before
 an underrun. The golden image (``--golden``) keeps the original layout, shown in brackets:
 

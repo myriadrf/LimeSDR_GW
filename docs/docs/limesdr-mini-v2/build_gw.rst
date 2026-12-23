@@ -34,6 +34,12 @@ Available Build Options
 - ``--cable <cable>``: Specify the JTAG cable. The default is ``ft2232``.
   Use ``openFPGALoader --list-cables`` to list supported cable names.
 
+.. note::
+
+   Without ``--build``, the ``--load`` and ``--flash*`` options program only the existing
+   image files. The SoC is not elaborated and the firmware is not rebuilt, so other build options
+   have no effect. Adding ``--doc`` still elaborates the SoC.
+
 USB streaming buffer options. The defaults hold about 530 us of TX samples before an underrun
 (the original layout was 4096 / 8192 / 8192):
 

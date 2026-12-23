@@ -32,6 +32,14 @@ Available Build Options
 - ``--cable <cable>``: Specify the JTAG cable. The default is ``ft2232``.
   Use ``openFPGALoader --list-cables`` to list supported cable names.
 
+.. note::
+
+   Without ``--build``, the ``--load`` and ``--flash`` options program only the existing
+   image files. The SoC is not elaborated and the firmware is not rebuilt, so other build options
+   have no effect. Adding ``--doc`` still elaborates the SoC.
+   With ``--flash-boot``, ``--flash`` also writes ``firmware/firmware.bin``, which must have been
+   built for this board by the last target run.
+
 User and Golden Bitstreams
 --------------------------
 
