@@ -17,6 +17,7 @@ from litex.soc.interconnect.axi.axi_stream import AXIStreamInterface
 from litex.soc.interconnect                import stream
 
 from gateware.common import *
+from gateware.LimeDFB.general.vhdl_instance import VHDLInstance
 
 # LimeFFT ------------------------------------------------------------------------------------------
 
@@ -76,41 +77,30 @@ class LimeFFT(LiteXModule):
             ]
 
         # Instantiate the FFT wrapper.
-        # 'of' parameter has to match the file/module name
+        # The second parameter has to match the VHDL entity name
+        # 'files' lists the VHDL sources: they are converted to Verilog for toolchains without VHDL support
         # 'i_port' indicates an input port
         # 'o_port' indicates an output port
-        self.fft_wrap = Instance(of = "fft_wrap",
-                                 i_CLK              = ClockSignal(source_clk_domain),
-                                 i_RESET_N          = ~self.reset,
-                                 i_S_AXIS_TVALID    = self.input_buff.source.valid,
-                                 i_S_AXIS_TDATA     = self.input_buff.source.data,
-                                 o_S_AXIS_TREADY    = self.input_buff.source.ready,
-                                 i_S_AXIS_TLAST     = self.input_buff.source.last,
-                                 i_S_AXIS_TKEEP     = self.input_buff.source.keep,
-                                 o_M_AXIS_TDATA     = self.output_buff.sink.data,
-                                 o_M_AXIS_TVALID    = self.output_buff.sink.valid,
-                                 i_M_AXIS_TREADY    = self.output_buff.sink.ready,
-                                 o_M_AXIS_TLAST     = self.output_buff.sink.last,
-                                 o_M_AXIS_TKEEP     = self.output_buff.sink.keep,
-                                 o_buff_rst         = self.buffer_rst,
-                                 )
+        self.fft_wrap = VHDLInstance(platform, "fft_wrap",
+            files = ["./gateware/examples/fft/fft_wrap.vhd"],
+            # force_convert=False prevents conversion for toolchains that
+            # support VHDL
+            force_convert = False,
+
+            i_CLK              = ClockSignal(source_clk_domain),
+            i_RESET_N          = ~self.reset,
+            i_S_AXIS_TVALID    = self.input_buff.source.valid,
+            i_S_AXIS_TDATA     = self.input_buff.source.data,
+            o_S_AXIS_TREADY    = self.input_buff.source.ready,
+            i_S_AXIS_TLAST     = self.input_buff.source.last,
+            i_S_AXIS_TKEEP     = self.input_buff.source.keep,
+            o_M_AXIS_TDATA     = self.output_buff.sink.data,
+            o_M_AXIS_TVALID    = self.output_buff.sink.valid,
+            i_M_AXIS_TREADY    = self.output_buff.sink.ready,
+            o_M_AXIS_TLAST     = self.output_buff.sink.last,
+            o_M_AXIS_TKEEP     = self.output_buff.sink.keep,
+            o_buff_rst         = self.buffer_rst,
+        )
 
         # Add FFT sources to the platform (verilog files can be added directly).
         platform.add_source("./gateware/examples/fft/fft.v")
-
-        # Add FFT sources to the platform (VHDL files have to be converted to Verilog for some toolchains).
-        fft_wrap_files = [
-            "./gateware/examples/fft/fft_wrap.vhd",
-
-        ]
-        # Convert necessary source files
-        self.fft_wrap_conv = add_vhd2v_converter(platform,
-                                                 instance=self.fft_wrap,
-                                                 files=fft_wrap_files,
-                                                 # force_convert=False prevents conversion for toolchains that
-                                                 # support VHDL
-                                                 force_convert=False,
-                                                 )
-
-        # Removed Instance to avoid multiple definition
-        self._fragment.specials.remove(self.fft_wrap)

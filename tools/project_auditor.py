@@ -10,6 +10,8 @@ from collections import defaultdict
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, PROJECT_ROOT)
 
+from litex.build.vhd2v_converter import VHD2VConverter
+
 class ProjectAuditor:
     def __init__(self):
         self.results = {}
@@ -94,23 +96,13 @@ class ProjectAuditor:
             hdl_calls.append((path, caller))
             if not hasattr(platform_self, 'sources'): platform_self.sources = []
             platform_self.sources.append((path, library, copy))
-        def mock_vhd2v(platform, instance=None, files=[], **kwargs):
-            caller = self._get_caller()
-            if caller == 'gateware/common.py':
-                # Try to find the caller of add_vhd2v_converter
-                stack = inspect.stack()
-                for frame_info in stack[1:]:
-                    module = inspect.getmodule(frame_info.frame)
-                    if module and hasattr(module, '__file__') and module.__file__:
-                        fpath = os.path.abspath(module.__file__)
-                        if fpath.startswith(PROJECT_ROOT):
-                            rel = os.path.relpath(fpath, PROJECT_ROOT)
-                            if rel != 'gateware/common.py' and not rel.startswith('boards/targets/') and 'project_auditor.py' not in rel:
-                                caller = rel
-                                break
-            for f in files:
+        original_vhd2v_init = VHD2VConverter.__init__
+        def tracked_vhd2v_init(converter_self, *args, **kwargs):
+            original_vhd2v_init(converter_self, *args, **kwargs)
+            # Report the module using VHDLInstance, not VHDLInstance itself.
+            caller = self._get_caller(skip_modules=['gateware/LimeDFB/general/vhdl_instance.py'])
+            for f in converter_self._sources:
                 hdl_calls.append((f, caller))
-            return MagicMock()
 
         def clean_path(path):
             if os.path.isabs(path):
@@ -126,7 +118,7 @@ class ProjectAuditor:
         test_args = ['--no-soc-json']
         with patch('sys.argv', ['target_script.py'] + test_args), \
              patch('litex.soc.integration.builder.Builder.build', side_effect=mock_build, autospec=True), \
-             patch('litex.build.vhd2v_converter.VHD2VConverter', side_effect=mock_vhd2v), \
+             patch.object(VHD2VConverter, '__init__', tracked_vhd2v_init), \
              patch('litex.build.generic_platform.GenericPlatform.add_source', side_effect=mock_add_source, autospec=True), \
              patch('os.system', return_value=0), \
              patch('subprocess.check_call', return_value=0), \

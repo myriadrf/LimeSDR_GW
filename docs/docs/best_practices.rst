@@ -106,6 +106,9 @@ Recommendations
 ^^^^^^^^^^^^^^^
 - Keep wrapper files brief and focused on RTL instantiation, with clear signal mappings and
   essential CSRs.
+- Instantiate VHDL entities with `VHDLInstance` (`gateware/LimeDFB/general/vhdl_instance.py`) rather
+  than `Instance`. It also adds the VHDL sources, and converts them to Verilog for toolchains that
+  do not support VHDL.
 - Use hierarchical naming to show structure and improve reusability: `RXTXTop` includes `RXPathTop`
   and `TXPathTop`; `LimeTop` includes `RXTXTop`, `LMS7002Top`, etc.
 - Follow these conventions consistently in new modules to support collaboration and ease onboarding
