@@ -16,6 +16,9 @@ Before building the project, install the following required tools:
 
 - **LiteX**
   LiteX and its dependencies are managed via the `./setup_litex.sh` script. This ensures that the correct and tested versions (as specified in ``litex_config.py``) are installed in a local virtual environment.
+
+  Running ``./setup_litex.sh --install`` also installs Meson and Ninja into ``.venv`` for LiteX's Picolibc build.
+  The installer prints its log path at startup and reports the Python, Meson, and Ninja versions when it finishes.
   
   .. note::
      **RISC-V toolchain** installation should still be performed following the official `LiteX installation instructions <https://github.com/enjoy-digital/litex>`_. Ensure the toolchain is installed and accessible in your ``$PATH``.

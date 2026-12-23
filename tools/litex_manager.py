@@ -8,6 +8,9 @@ import argparse
 import urllib.request
 import tempfile
 import shutil
+import shlex
+from contextlib import nullcontext
+from functools import partial
 
 # --- GitRepo Class Definition (Compatible with LiteX) ---
 
@@ -31,16 +34,18 @@ builtins.GitRepo = GitRepo
 
 # --- Helper Functions ---
 
-def run_command(cmd, cwd=None, exit_on_error=True):
-    print(f"Running: {' '.join(cmd)} (in {cwd or '.'})")
+def run_command(cmd, cwd=None, *, log_file, repo_name):
+    command = shlex.join(cmd)
+    print(f"Running: {command} (in {cwd or '.'})", file=log_file, flush=True)
+    output = {"stdout": log_file, "stderr": subprocess.STDOUT} if log_file else {}
     try:
-        subprocess.check_call(cmd, cwd=cwd)
-    except subprocess.CalledProcessError as e:
-        if exit_on_error:
-            print(f"Error: Command failed with exit code {e.returncode}")
-            sys.exit(1)
-        return False
-    return True
+        subprocess.check_call(cmd, cwd=cwd, **output)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        reason = f"exit {exc.returncode}" if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        print(f"{repo_name}: command failed ({reason})\n  {command} (in {cwd or '.'})", file=sys.stderr)
+        if log_file:
+            print(f"See {log_file.name}", file=sys.stderr)
+        sys.exit(1)
 
 def get_config(config_file):
     if not os.path.exists(config_file):
@@ -64,7 +69,7 @@ def get_repo_url(name, repo):
 
 # --- Core Actions ---
 
-def do_install(config, deps_dir, editable_override=None, bypass_config=False, tag_override=None):
+def do_install(config, deps_dir, editable_override=None, bypass_config=False, tag_override=None, log_file=None):
     os.makedirs(deps_dir, exist_ok=True)
     
     if not config:
@@ -78,36 +83,35 @@ def do_install(config, deps_dir, editable_override=None, bypass_config=False, ta
     elif bypass_config:
         print("Bypassing config SHA1s/tags. Updating repositories to latest branches (from config)...")
 
-    for name, repo in git_repos.items():
+    detail = partial(print, file=log_file, flush=True)
+    for index, (name, repo) in enumerate(git_repos.items(), start=1):
         repo_path = os.path.join(deps_dir, name)
-        print(f"\n--- [{name}] ---")
+        progress = f"[{index}/{len(git_repos)}] Installing {name}"
+        print(progress, flush=True)
+        if log_file:
+            detail(progress)
+        run = partial(run_command, log_file=log_file, repo_name=name)
         
         # 1. Clone
         if not os.path.exists(repo_path):
             url = get_repo_url(name, repo)
-            print(f"Cloning {url}...")
-            # Use --recursive if requested in the definition
-            clone_cmd = ["git", "clone"]
-            if repo.clone == "recursive":
-                clone_cmd.append("--recursive")
-            clone_cmd.extend([url, name])
-            run_command(clone_cmd, cwd=deps_dir)
+            run(["git", "clone", url, name], cwd=deps_dir)
         else:
-            print("Repository already exists.")
+            detail("Repository already exists.")
 
         # 2. Fetch and Checkout
         # Priority 1: Tag override (if repo is taggable)
         # We use the tag provided via CLI (--tag) if the repo definition has tag=True or tag="some_default"
         if tag_override and (repo.tag is not None):
-            print(f"Checking out Tag (Override): {tag_override}")
-            run_command(["git", "fetch", "--tags"], cwd=repo_path)
+            detail(f"Checking out Tag (Override): {tag_override}")
+            run(["git", "fetch", "--tags"], cwd=repo_path)
             try:
                 # Try to get SHA1 of the tag first
                 tag_sha1 = subprocess.check_output(["git", "rev-list", "-n", "1", tag_override], cwd=repo_path, stderr=subprocess.DEVNULL).decode().strip()
-                run_command(["git", "checkout", "-q", tag_sha1], cwd=repo_path)
+                run(["git", "checkout", "-q", tag_sha1], cwd=repo_path)
             except subprocess.CalledProcessError:
                 # Fallback to direct checkout
-                run_command(["git", "checkout", "-q", tag_override], cwd=repo_path)
+                run(["git", "checkout", "-q", tag_override], cwd=repo_path)
         
         # Priority 2: Fixed SHA1 (from config or repo definition)
         # We don't use fixed SHA1 if --new is used (bypass_config)
@@ -115,26 +119,29 @@ def do_install(config, deps_dir, editable_override=None, bypass_config=False, ta
             sha1 = repo.sha1
             if isinstance(sha1, int):
                 sha1 = f"{sha1:07x}"
-            print(f"Checking out SHA1: {sha1}")
-            run_command(["git", "fetch"], cwd=repo_path)
-            run_command(["git", "checkout", "-q", sha1], cwd=repo_path)
+            detail(f"Checking out SHA1: {sha1}")
+            local_commit = subprocess.run(["git", "cat-file", "-e", f"{sha1}^{{commit}}"],
+                                          cwd=repo_path, stderr=subprocess.DEVNULL)
+            if local_commit.returncode != 0:
+                run(["git", "fetch"], cwd=repo_path)
+            run(["git", "checkout", "-q", sha1], cwd=repo_path)
             
         # Priority 3: Default Tag (if defined in repo and not bypass_config)
         elif repo.tag is not None and not isinstance(repo.tag, bool) and not bypass_config:
-            print(f"Checking out Tag (Default): {repo.tag}")
-            run_command(["git", "fetch", "--tags"], cwd=repo_path)
+            detail(f"Checking out Tag (Default): {repo.tag}")
+            run(["git", "fetch", "--tags"], cwd=repo_path)
             try:
                 tag_sha1 = subprocess.check_output(["git", "rev-list", "-n", "1", repo.tag], cwd=repo_path, stderr=subprocess.DEVNULL).decode().strip()
-                run_command(["git", "checkout", "-q", tag_sha1], cwd=repo_path)
+                run(["git", "checkout", "-q", tag_sha1], cwd=repo_path)
             except subprocess.CalledProcessError:
-                run_command(["git", "checkout", "-q", repo.tag], cwd=repo_path)
+                run(["git", "checkout", "-q", repo.tag], cwd=repo_path)
                 
         # Priority 4: Branch (default or latest)
         else:
             branch = repo.branch or "master"
             if bypass_config:
-                print(f"Updating to latest (bypass config)...")
-                run_command(["git", "fetch"], cwd=repo_path)
+                detail("Updating to latest (bypass config)...")
+                run(["git", "fetch"], cwd=repo_path)
                 # Try to find default branch if bypass_config
                 try:
                     remote_info = subprocess.check_output(["git", "remote", "show", "origin"], cwd=repo_path, stderr=subprocess.DEVNULL).decode()
@@ -145,20 +152,18 @@ def do_install(config, deps_dir, editable_override=None, bypass_config=False, ta
                 except:
                     pass
             
-            print(f"Checking out Branch: {branch}")
-            run_command(["git", "checkout", "-q", branch], cwd=repo_path)
+            detail(f"Checking out Branch: {branch}")
+            run(["git", "checkout", "-q", branch], cwd=repo_path)
             # Only pull if it's a branch and not a fixed commit or tag
             if not (repo.sha1 or (repo.tag and not isinstance(repo.tag, bool))):
-                run_command(["git", "pull", "--ff-only"], cwd=repo_path)
+                run(["git", "pull", "--ff-only"], cwd=repo_path)
 
         # 3. Submodules
         if repo.clone == "recursive":
-            print("Updating submodules...")
-            run_command(["git", "submodule", "update", "--init", "--recursive"], cwd=repo_path)
+            run(["git", "submodule", "update", "--init", "--recursive"], cwd=repo_path)
 
         # 4. Pip Install
         if repo.develop:
-            print("Installing via pip...")
             is_editable = repo.editable
             if editable_override is not None:
                 is_editable = editable_override
@@ -167,7 +172,7 @@ def do_install(config, deps_dir, editable_override=None, bypass_config=False, ta
             if is_editable:
                 install_cmd.append("-e")
             install_cmd.append(".")
-            run_command(install_cmd, cwd=repo_path)
+            run(install_cmd, cwd=repo_path)
 
 def do_check(config, deps_dir):
     if not config:
@@ -294,6 +299,7 @@ if __name__ == "__main__":
     parser.add_argument("--non-editable", action="store_false", dest="editable", help="Force non-editable install")
     parser.add_argument("--new", action="store_true", help="Ignore SHA1s/tags in config and install latest branches")
     parser.add_argument("--tag", help="Use this tag for all taggable repositories defined in config")
+    parser.add_argument("--log-file", help="Append detailed installation output to this file")
     
     args = parser.parse_args()
     
@@ -303,7 +309,10 @@ if __name__ == "__main__":
         sys.exit(1)
             
     if args.command == "install":
-        do_install(config, args.deps_dir, editable_override=args.editable, bypass_config=args.new, tag_override=args.tag)
+        log_context = open(args.log_file, "a", encoding="utf-8") if args.log_file else nullcontext()
+        with log_context as log_file:
+            do_install(config, args.deps_dir, editable_override=args.editable, bypass_config=args.new,
+                       tag_override=args.tag, log_file=log_file)
     elif args.command == "check":
         if not do_check(config, args.deps_dir):
             sys.exit(1)
