@@ -133,6 +133,9 @@ Prerequisites: Ensure you have the required toolchain installed (see Toolchains 
 4. **Add Build/Flash Logic**
 
    - In the target file's ``main()``: Update argparse for board-specific options (e.g., toolchain, flash commands).
+     Add every option to a group created with ``parser.add_argument_group()``: ``Build``, ``Program``, ``Features``,
+     ``Tuning`` or ``Debug``. ``build_gui.py`` shows each group as a tab, and the ``Program`` group as the section
+     that asks for confirmation. Options that load or flash the board belong in ``Program``.
    - Handle multiboot/golden images if applicable (see Gateware Update Mechanism).
    - Build firmware: Ensure ``firmware/`` Makefile points to your board (e.g., via ``env.mak``).
 

@@ -490,35 +490,37 @@ class BaseSoC(SoCCore):
 def main():
     parser = argparse.ArgumentParser(description="LimeSDR-Mini-V1 LiteX Gateware.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    # Build/Load/Utilities.
-    parser.add_argument("--build",     action="store_true", help="Build bitstream.")
-    parser.add_argument("--toolchain", default="quartus",   help="FPGA toolchain.", choices=["quartus"])
-    parser.add_argument("--flash",     action="store_true", help="Flash bitstream.")
-    parser.add_argument("--cable",     default="ft2232",    help="JTAG cable.")
+    # Argument groups are shown as tabs in build_gui.py.
+    build_args = parser.add_argument_group("Build")
+    build_args.add_argument("--build",       action="store_true", help="Build bitstream.")
+    build_args.add_argument("--toolchain",   default="quartus", help="FPGA toolchain.", choices=["quartus"])
+    build_args.add_argument("--golden",      action="store_true", help="Build golden image instead of user")
+    build_args.add_argument("--no-soc-json", action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
+    build_args.add_argument("--doc",         action="store_true", help="Generate SOC ducumentation")
 
-    # SoC parameters.
-    parser.add_argument("--with-bios",      action="store_true", help="Enable LiteX BIOS.")
-    parser.add_argument("--with-uartbone",  action="store_true", help="Enable UARTBone.")
-    parser.add_argument("--with-spi-flash", action="store_true", help="Enable SPI Flash (MMAPed).")
-    parser.add_argument("--golden",         action="store_true", help="Build golden image instead of user")
+    program_args = parser.add_argument_group("Program")
+    program_args.add_argument("--flash", action="store_true", help="Flash bitstream.")
+    program_args.add_argument("--cable", default="ft2232", help="JTAG cable.")
+
+    features_args = parser.add_argument_group("Features")
+    features_args.add_argument("--with-bios",      action="store_true", help="Enable LiteX BIOS.")
+    features_args.add_argument("--with-spi-flash", action="store_true", help="Enable SPI Flash (MMAPed).")
 
     # USB streaming buffers (bytes). Unset options take the user or golden defaults below.
-    parser.add_argument("--ep03-fifo-size", default=None, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read overlap the TX drain. Default: 5120 user, 4096 golden.")
-    parser.add_argument("--ep83-fifo-size", default=None, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes. Default: 12288 user, 8192 golden.")
-    parser.add_argument("--tx-buf-size",    default=None, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload). Default: 16384 user, 8192 golden.")
-    parser.add_argument("--uart-fifo-depth", default=None, type=int, help="UART TX/RX FIFO depth (firmware console output only). 4 keeps the FIFOs small in logic: frees their 2 M9K, saves LEs near the M9K limit. Default: 4 user, 16 golden.")
-    parser.add_argument("--dense-ram-packing", action="store_true", help="Put shallow wide buffers (16 x 130 TX sample FIFO) in registers to save 3 M9K (costs LEs).")
-    parser.add_argument("--sram-size",      default=None, type=lambda x: int(x, 0), help="CPU SRAM size in bytes. Default: 0x1000 user, 0x2000 golden.")
+    tuning_args = parser.add_argument_group("Tuning")
+    tuning_args.add_argument("--ep03-fifo-size",    default=None, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read overlap the TX drain. Default: 5120 user, 4096 golden.")
+    tuning_args.add_argument("--ep83-fifo-size",    default=None, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes. Default: 12288 user, 8192 golden.")
+    tuning_args.add_argument("--tx-buf-size",       default=None, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload). Default: 16384 user, 8192 golden.")
+    tuning_args.add_argument("--uart-fifo-depth",   default=None, type=int, help="UART TX/RX FIFO depth (firmware console output only). 4 keeps the FIFOs small in logic: frees their 2 M9K, saves LEs near the M9K limit. Default: 4 user, 16 golden.")
+    tuning_args.add_argument("--dense-ram-packing", action="store_true", help="Put shallow wide buffers (16 x 130 TX sample FIFO) in registers to save 3 M9K (costs LEs).")
+    tuning_args.add_argument("--sram-size",         default=None, type=lambda x: int(x, 0), help="CPU SRAM size in bytes. Default: 0x1000 user, 0x2000 golden.")
 
+    debug_args = parser.add_argument_group("Debug")
+    debug_args.add_argument("--with-uartbone",           action="store_true", help="Enable UARTBone.")
     # Litescope Analyzer Probes.
-    probeopts = parser.add_mutually_exclusive_group()
+    probeopts = debug_args.add_mutually_exclusive_group()
     probeopts.add_argument("--with-ft601-ctrl-probe",   action="store_true", help="Enable FT601 Ctrl Probe.")
     probeopts.add_argument("--with-i2c0-signals-probe", action="store_true", help="Enable I2C0 SDA/SCL Probe.")
-
-    # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
-
-    parser.add_argument("--doc", action="store_true", help="Generate SOC ducumentation")
 
     args = parser.parse_args()
 

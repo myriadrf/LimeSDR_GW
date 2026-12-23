@@ -475,29 +475,34 @@ def check_tx_interface_window(sta_rpt, min_window_ns=-0.05):
 def main():
     parser = argparse.ArgumentParser(description="LimeSDR USB LiteX Gateware.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    # Build/Load/Utilities.
-    parser.add_argument("--build", action="store_true", help="Build bitstream.")
-    parser.add_argument("--load",  action="store_true", help="Load bitstream.")
-    parser.add_argument("--flash", action="store_true", help="Flash bitstream.")
-    parser.add_argument("--cable", default="ft2232", help="JTAG cable.")
+    # Argument groups are shown as tabs in build_gui.py.
+    build_args = parser.add_argument_group("Build")
+    build_args.add_argument("--build",       action="store_true", help="Build bitstream.")
+    build_args.add_argument("--no-soc-json", action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
+    build_args.add_argument("--doc",         action="store_true", help="Generate SOC ducumentation")
 
-    # SoC parameters.
-    parser.add_argument("--with-bios",      action="store_true", help="Enable LiteX BIOS.")
-    parser.add_argument("--with-jtagbone",  action="store_true", help="Enable JTAGBone (wishbone-over-JTAG bus master) for gateware debugging / register monitoring with litex_server (mutually exclusive with --with-cpu-debug).")
-    parser.add_argument("--with-cpu-debug", action="store_true", help="Enable spec-compliant RISC-V CPU debug over a dedicated JTAG tunnel (implies --no-ddr, mutually exclusive with --with-jtagbone).")
-    parser.add_argument("--no-ddr-test",    action="store_true", help="Remove DDR2 self-test core. Useful for freeing resources when debugging")
-    parser.add_argument("--no-ddr",         action="store_true", help="Do not include DDR memory related modules. Useful for freeing resources when debugging")
-    parser.add_argument("--no-ppsdo",       action="store_true", help="Do not include PPSDO module.")
-    parser.add_argument("--ep01-size",      default=4096, type=int, choices=[4096, 8192, 16384], help="Host->FPGA stream FIFO size in bytes (4096 = single packet, legacy; 8192 = double-buffered). Default 4096. Sizes above the default need the RAM freed by --no-ddr.")
-    parser.add_argument("--ep81-size",      default=8192, type=int, choices=[8192, 16384, 32768], help="FPGA->Host stream FIFO size in bytes (16384 = legacy v2.x size). Default 8192. Sizes above the default need the RAM freed by --no-ddr.")
-    parser.add_argument("--tx-buf-size",    default=TX_PACKET_BUF_SIZE, type=int, choices=[16384, 32768, 40960, 49152, 65536], help="TX packet buffer (lime_txpct_fifo payload RAM) size in bytes. Default 16384. Sizes above the default need the RAM freed by --no-ddr (with --no-ddr: 40960 and --ep81-size 32768 fit; 49152 with 32768 does not).")
-    parser.add_argument("--ctrl-poll-skip", default=8, type=int, help="slaveFIFO: skip the EP8F control thread while it has nothing to send and poll EP0F only every N-th round (0 = off, legacy; 4 keeps the added control latency to ~4 GPIF rounds, ~85 us when both streams are saturated). Default 8 (RX MIMO 61.44 MSPS needs it).")
-    parser.add_argument("--ep01-idle-skip", default=4, type=int, help="slaveFIFO: once EP01 (host->FPGA data) was found empty on 64 consecutive visits, poll it only every N-th round until data arrives (0 = off). Frees GPIF time for RX-only streaming. Default 4.")
-    parser.add_argument("--diq1-slew",      default="9:0", help="Per-pin slew rate for LMS_DIQ1_D, e.g. '9:0' or '9:1,3:1' (0 = slowest, 2 = fastest; unlisted pins 2). Default '9:0': D9 switches ~0.4 ns early, slew 0 widens the TX window from ~2 to ~7 phase steps. '' = all pins 2.")
+    program_args = parser.add_argument_group("Program")
+    program_args.add_argument("--load",  action="store_true", help="Load bitstream.")
+    program_args.add_argument("--flash", action="store_true", help="Flash bitstream.")
+    program_args.add_argument("--cable", default="ft2232", help="JTAG cable.")
 
-    # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
-    parser.add_argument("--doc",    action="store_true", help="Generate SOC ducumentation")
+    features_args = parser.add_argument_group("Features")
+    features_args.add_argument("--with-bios",   action="store_true", help="Enable LiteX BIOS.")
+    features_args.add_argument("--no-ddr-test", action="store_true", help="Remove DDR2 self-test core. Useful for freeing resources when debugging")
+    features_args.add_argument("--no-ddr",      action="store_true", help="Do not include DDR memory related modules. Useful for freeing resources when debugging")
+    features_args.add_argument("--no-ppsdo",    action="store_true", help="Do not include PPSDO module.")
+
+    tuning_args = parser.add_argument_group("Tuning")
+    tuning_args.add_argument("--ep01-size",      default=4096, type=int, choices=[4096, 8192, 16384], help="Host->FPGA stream FIFO size in bytes (4096 = single packet, legacy; 8192 = double-buffered). Default 4096. Sizes above the default need the RAM freed by --no-ddr.")
+    tuning_args.add_argument("--ep81-size",      default=8192, type=int, choices=[8192, 16384, 32768], help="FPGA->Host stream FIFO size in bytes (16384 = legacy v2.x size). Default 8192. Sizes above the default need the RAM freed by --no-ddr.")
+    tuning_args.add_argument("--tx-buf-size",    default=TX_PACKET_BUF_SIZE, type=int, choices=[16384, 32768, 40960, 49152, 65536], help="TX packet buffer (lime_txpct_fifo payload RAM) size in bytes. Default 16384. Sizes above the default need the RAM freed by --no-ddr (with --no-ddr: 40960 and --ep81-size 32768 fit; 49152 with 32768 does not).")
+    tuning_args.add_argument("--ctrl-poll-skip", default=8, type=int, help="slaveFIFO: skip the EP8F control thread while it has nothing to send and poll EP0F only every N-th round (0 = off, legacy; 4 keeps the added control latency to ~4 GPIF rounds, ~85 us when both streams are saturated). Default 8 (RX MIMO 61.44 MSPS needs it).")
+    tuning_args.add_argument("--ep01-idle-skip", default=4, type=int, help="slaveFIFO: once EP01 (host->FPGA data) was found empty on 64 consecutive visits, poll it only every N-th round until data arrives (0 = off). Frees GPIF time for RX-only streaming. Default 4.")
+    tuning_args.add_argument("--diq1-slew",      default="9:0", help="Per-pin slew rate for LMS_DIQ1_D, e.g. '9:0' or '9:1,3:1' (0 = slowest, 2 = fastest; unlisted pins 2). Default '9:0': D9 switches ~0.4 ns early, slew 0 widens the TX window from ~2 to ~7 phase steps. '' = all pins 2.")
+
+    debug_args = parser.add_argument_group("Debug")
+    debug_args.add_argument("--with-jtagbone",  action="store_true", help="Enable JTAGBone (wishbone-over-JTAG bus master) for gateware debugging / register monitoring with litex_server (mutually exclusive with --with-cpu-debug).")
+    debug_args.add_argument("--with-cpu-debug", action="store_true", help="Enable spec-compliant RISC-V CPU debug over a dedicated JTAG tunnel (implies --no-ddr, mutually exclusive with --with-jtagbone).")
 
     args = parser.parse_args()
 

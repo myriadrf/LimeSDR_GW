@@ -663,35 +663,35 @@ def main():
 
     parser = argparse.ArgumentParser(description="LiteX SoC on SSDR.")
 
-    parser.add_argument("--board",    default="ssdr",      help="Select XTRX board.", choices=["fairwaves_cs", "fairwaves_pro", "limesdr", "ssdr"])
-    parser.add_argument("--cpu-type", default="vexriscv_smp", help="Select CPU.",
+    # Argument groups are shown as tabs in build_gui.py.
+    build_args = parser.add_argument_group("Build")
+    build_args.add_argument("--board",                 default="ssdr", help="Select XTRX board.", choices=["fairwaves_cs", "fairwaves_pro", "limesdr", "ssdr"])
+    build_args.add_argument("--cpu-type",              default="vexriscv_smp", help="Select CPU.",
         choices=["vexriscv", "vexriscv_smp", "picorv32", "fazyrv", "firev"]
     )
-    parser.add_argument("--with-bscan",            action="store_true",     help="Enable CPU debug over JTAG."),
-    parser.add_argument("--build",                 action="store_true",     help="Build bitstream.")
-    parser.add_argument("--load",                  action="store_true",     help="Load bitstream.")
-    parser.add_argument("--flash",                 action="store_true",     help="Flash bitstream.")
-    parser.add_argument("--cable",                 default="ft2232",        help="JTAG cable.")
-    parser.add_argument("--driver",                action="store_true",     help="Generate PCIe driver from LitePCIe (override local version).")
-    parser.add_argument("--flash-boot",            action="store_true",     help="Write Firmware in Flash instead of RAM.")
-    parser.add_argument("--firmware-flash-offset", default=0x220000,        help="Firmware SPI Flash offset.")
-    parser.add_argument("--gold",                  action="store_true",     help="Build/Flash golden image instead of user")
+    build_args.add_argument("--build",                 action="store_true", help="Build bitstream.")
+    build_args.add_argument("--driver",                action="store_true", help="Generate PCIe driver from LitePCIe (override local version).")
+    build_args.add_argument("--flash-boot",            action="store_true", help="Write Firmware in Flash instead of RAM.")
+    build_args.add_argument("--firmware-flash-offset", default=0x220000, type=lambda x: int(x, 0), help="Firmware SPI Flash offset.")
+    build_args.add_argument("--gold",                  action="store_true", help="Build/Flash golden image instead of user")
+    build_args.add_argument("--no-soc-json",           action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
+    build_args.add_argument("--doc",                   action="store_true", help="Generate SOC ducumentation")
 
-    # SoC parameters.
-    parser.add_argument("--with-bios",      action="store_true", help="Enable LiteX BIOS.")
-    parser.add_argument("--with-uartbone",  action="store_true", help="Enable UARTBone.")
+    program_args = parser.add_argument_group("Program")
+    program_args.add_argument("--load",  action="store_true", help="Load bitstream.")
+    program_args.add_argument("--flash", action="store_true", help="Flash bitstream.")
+    program_args.add_argument("--cable", default="ft2232", help="JTAG cable.")
 
-    # Examples.
-    parser.add_argument("--with-fft",       action="store_true", help="Enable FFT module examples.")
+    features_args = parser.add_argument_group("Features")
+    features_args.add_argument("--with-bios", action="store_true", help="Enable LiteX BIOS.")
+    features_args.add_argument("--with-fft",  action="store_true", help="Enable FFT module examples.")
 
-    # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
-
-    parser.add_argument("--doc",    action="store_true", help="Generate SOC ducumentation")
-
+    debug_args = parser.add_argument_group("Debug")
+    debug_args.add_argument("--with-bscan",    action="store_true", help="Enable CPU debug over JTAG.")
+    debug_args.add_argument("--with-uartbone", action="store_true", help="Enable UARTBone.")
     # Litescope Analyzer Probes.
-    probeopts = parser.add_mutually_exclusive_group()
-    probeopts.add_argument("--debug",       action="store_true", help="Enable Debug Probes.")
+    probeopts = debug_args.add_mutually_exclusive_group()
+    probeopts.add_argument("--debug", action="store_true", help="Enable Debug Probes.")
 
     args = parser.parse_args()
 

@@ -470,41 +470,39 @@ class BaseSoC(SoCCore):
 def main():
     parser = argparse.ArgumentParser(description="LimeSDR-Mini-V2 LiteX Gateware.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    # Build/Load/Utilities.
-    parser.add_argument("--build",        action="store_true", help="Build bitstream.")
-    parser.add_argument("--toolchain",    default="trellis",   help="Build toolchain.", choices=["diamond", "trellis"])
-    parser.add_argument("--load",         action="store_true", help="Load bitstream.")
-    parser.add_argument("--flash",        action="store_true", help="Flash Golden and User bitstreams using the MCS file.")
-    parser.add_argument("--flash-user",   action="store_true", help="Flash User bitstream.")
-    parser.add_argument("--flash-golden", action="store_true", help="Flash Golden bitstream.")
-    parser.add_argument("--cable",        default="ft2232",    help="JTAG cable.")
+    # Argument groups are shown as tabs in build_gui.py.
+    build_args = parser.add_argument_group("Build")
+    build_args.add_argument("--build",       action="store_true", help="Build bitstream.")
+    build_args.add_argument("--toolchain",   default="trellis", help="Build toolchain.", choices=["diamond", "trellis"])
+    build_args.add_argument("--cpu-type",    default="vexriscv", help="Select CPU.", choices=[
+        "vexriscv", "picorv32", "fazyrv", "firev"])
+    build_args.add_argument("--no-soc-json", action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
+    build_args.add_argument("--doc",         action="store_true", help="Generate SOC ducumentation")
 
-    # SoC parameters.
-    parser.add_argument("--with-bios",         action="store_true", help="Enable LiteX BIOS.")
-    parser.add_argument("--with-uartbone",     action="store_true", help="Enable UARTBone.")
-    parser.add_argument("--without-spi-flash", action="store_true", help="Disable SPI Flash (MMAPed).")
-    parser.add_argument("--cpu-type",          default="vexriscv",  help="Select CPU.", choices=[
-        "vexriscv", "picorv32", "fazyrv", "firev"]),
+    program_args = parser.add_argument_group("Program")
+    program_args.add_argument("--load",         action="store_true", help="Load bitstream.")
+    program_args.add_argument("--flash",        action="store_true", help="Flash Golden and User bitstreams using the MCS file.")
+    program_args.add_argument("--flash-user",   action="store_true", help="Flash User bitstream.")
+    program_args.add_argument("--flash-golden", action="store_true", help="Flash Golden bitstream.")
+    program_args.add_argument("--cable",        default="ft2232", help="JTAG cable.")
 
-    # PPSDO.
-    parser.add_argument("--no-ppsdo", action="store_true", help="Disable PPSDO support.")
+    features_args = parser.add_argument_group("Features")
+    features_args.add_argument("--with-bios",         action="store_true", help="Enable LiteX BIOS.")
+    features_args.add_argument("--without-spi-flash", action="store_true", help="Disable SPI Flash (MMAPed).")
+    features_args.add_argument("--no-ppsdo",          action="store_true", help="Disable PPSDO support.")
+    features_args.add_argument("--with-fft",          action="store_true", help="Enable FFT module examples.")
 
     # USB streaming buffers (bytes). The originals were 4096 / 8192 / 8192.
-    parser.add_argument("--ep03-fifo-size", default=EP03_FIFO_SIZE_DEFAULT, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read start once 4 KB fits instead of waiting for empty.")
-    parser.add_argument("--ep83-fifo-size", default=EP83_FIFO_SIZE_DEFAULT, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
-    parser.add_argument("--tx-buf-size",    default=TX_BUF_SIZE_DEFAULT, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
+    tuning_args = parser.add_argument_group("Tuning")
+    tuning_args.add_argument("--ep03-fifo-size", default=EP03_FIFO_SIZE_DEFAULT, type=int, help="Stream PC->FPGA (TX) FIFO size in bytes. >4096 lets the next USB read start once 4 KB fits instead of waiting for empty.")
+    tuning_args.add_argument("--ep83-fifo-size", default=EP83_FIFO_SIZE_DEFAULT, type=int, help="Stream FPGA->PC (RX) FIFO size in bytes.")
+    tuning_args.add_argument("--tx-buf-size",    default=TX_BUF_SIZE_DEFAULT, type=int, help="TX packet payload RAM in bytes (one 4096 B packet carries 4080 B payload).")
 
-    # Examples.
-    parser.add_argument("--with-fft", action="store_true", help="Enable FFT module examples.")
-
-    # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
-
-    parser.add_argument("--doc", action="store_true", help="Generate SOC ducumentation")
-
+    debug_args = parser.add_argument_group("Debug")
+    debug_args.add_argument("--with-uartbone", action="store_true", help="Enable UARTBone.")
     # Litescope Analyzer Probes.
-    probeopts = parser.add_mutually_exclusive_group()
-    probeopts.add_argument("--debug",      action="store_true", help="Enable debug probes.")
+    probeopts = debug_args.add_mutually_exclusive_group()
+    probeopts.add_argument("--debug", action="store_true", help="Enable debug probes.")
 
     args = parser.parse_args()
 
