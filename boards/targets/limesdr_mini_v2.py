@@ -41,6 +41,7 @@ from gateware.LimeDFB.self_test.mini_tst_top            import TstTop
 from gateware.LimeDFB.general.busy_delay                import BusyDelay
 from gateware.Revision import *
 from gateware.helpers import write_module_hierarchy_json
+from gateware.netlist import write_netlist_json
 
 # Constants ----------------------------------------------------------------------------------------
 
@@ -497,7 +498,7 @@ def main():
     parser.add_argument("--with-fft", action="store_true", help="Enable FFT module examples.")
 
     # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy JSON generation.")
+    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
 
     parser.add_argument("--doc", action="store_true", help="Generate SOC ducumentation")
 
@@ -533,6 +534,9 @@ def main():
         # Builder.
         builder = Builder(soc, csr_csv="csr.csv", bios_console="lite" , libc_mode="full")
         builder.build(run=build)
+        # Generate SoC netlist JSON, connections are only complete once the SoC has been built.
+        if prepare and not args.no_soc_json:
+            write_netlist_json(soc)
         # Firmware build.
         if prepare:
             linker = {

@@ -33,7 +33,7 @@ Available Build Options
 - ``--ep01-size {4096,8192,16384}``: Host-to-FPGA (TX) stream FIFO size in bytes. Default 4096. Larger sizes need the RAM freed by ``--no-ddr`` (see below).
 - ``--ep81-size {8192,16384,32768}``: FPGA-to-host (RX) stream FIFO size in bytes. Default 8192. Larger sizes need the RAM freed by ``--no-ddr``.
 - ``--tx-buf-size {16384,32768,40960,49152,65536}``: TX packet buffer size in bytes. Default 16384. Larger sizes need the RAM freed by ``--no-ddr``.
-- ``--no-soc-json``: Disable automatic export/generation of the SoC module hierarchy JSON file (``soc_structure.json``).
+- ``--no-soc-json``: Disable automatic export/generation of the SoC module hierarchy and netlist JSON files (``soc_structure.json``, ``soc_netlist.json``).
 - ``--doc``: Generate LiteX SoC Sphinx documentation and build the HTML output.
 - ``--cable <cable>``: Specify the JTAG cable (default is ``ft2232``).
 

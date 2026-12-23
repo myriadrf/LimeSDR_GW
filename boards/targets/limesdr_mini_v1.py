@@ -34,6 +34,7 @@ from litescope import LiteScopeAnalyzer
 
 from gateware.Revision import *
 from gateware.helpers import write_module_hierarchy_json
+from gateware.netlist import write_netlist_json
 from gateware.max10_onchipflash.max10_onchipflash import Max10OnChipFlash
 from gateware.max10_dual_cfg.max10_dual_cfg       import Max10DualCfg
 
@@ -515,7 +516,7 @@ def main():
     probeopts.add_argument("--with-i2c0-signals-probe", action="store_true", help="Enable I2C0 SDA/SCL Probe.")
 
     # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy JSON generation.")
+    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
 
     parser.add_argument("--doc", action="store_true", help="Generate SOC ducumentation")
 
@@ -571,6 +572,9 @@ def main():
             output_dir = output_dir + "_golden"
         builder = Builder(soc, output_dir=output_dir, csr_csv="csr.csv", bios_console="lite", libc_mode="full")
         builder.build(run=build)
+        # Generate SoC netlist JSON, connections are only complete once the SoC has been built.
+        if prepare and not args.no_soc_json:
+            write_netlist_json(soc)
         # Firmware build.
         if prepare:
             linker = {

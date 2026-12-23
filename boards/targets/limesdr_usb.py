@@ -24,6 +24,7 @@ from gateware.LimeDFB.FX3.src.FX3 import FX3
 from gateware.LimeTop import LimeTop
 from gateware.board_specific.limesdr_usb.PSS_LimeSDR_Usb import PSS_LimeSDR_Usb
 from gateware.helpers import write_module_hierarchy_json
+from gateware.netlist import write_netlist_json
 from gateware.Revision import *
 from migen import *
 from migen.genlib.resetsync import AsyncResetSynchronizer
@@ -495,7 +496,7 @@ def main():
     parser.add_argument("--diq1-slew",      default="9:0", help="Per-pin slew rate for LMS_DIQ1_D, e.g. '9:0' or '9:1,3:1' (0 = slowest, 2 = fastest; unlisted pins 2). Default '9:0': D9 switches ~0.4 ns early, slew 0 widens the TX window from ~2 to ~7 phase steps. '' = all pins 2.")
 
     # Introspection.
-    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy JSON generation.")
+    parser.add_argument("--no-soc-json",    action="store_true", help="Disable automatic SoC hierarchy and netlist JSON generation.")
     parser.add_argument("--doc",    action="store_true", help="Generate SOC ducumentation")
 
     args = parser.parse_args()
@@ -531,6 +532,9 @@ def main():
         # Builder.
         builder = Builder(soc, csr_csv="csr.csv", bios_console="lite", libc_mode="full")
         builder.build(run=build)
+        # Generate SoC netlist JSON, connections are only complete once the SoC has been built.
+        if prepare and not args.no_soc_json:
+            write_netlist_json(soc)
         
         # Firmware build.
         if prepare:
